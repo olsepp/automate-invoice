@@ -1,12 +1,6 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
 export const variables = defineEnvVars({
-	DATABASE_URL: { description: 'The database connection string.' },
-	ORIGIN: {
-		description: 'The app origin (base URL), e.g. `http://localhost:5173`.'
-	},
-	BETTER_AUTH_SECRET: {
-		description:
-			'Secret used to sign tokens. For production use 32 characters generated with high entropy. See [Better Auth installation](https://www.better-auth.com/docs/installation).'
-	}
+	MERIT_API_ID: { description: 'Merit Aktiva API ID (Settings → API settings).' },
+	MERIT_API_KEY: { description: 'Merit Aktiva API key (Settings → API settings).' }
 });
