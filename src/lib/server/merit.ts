@@ -147,3 +147,20 @@ export async function getInvoicesWithItem(
 export function getInvoice(id: string): Promise<InvoiceDetails> {
 	return meritRequest<InvoiceDetails>('/v2/getinvoice', { Id: id, AddAttachment: false });
 }
+
+/** How many getinvoice requests run at once, to stay gentle with Merit's API limits. */
+const DETAILS_CONCURRENCY = 4;
+
+/** Gets several sales invoices with their lines, in the order of `ids`. */
+export async function getInvoices(ids: string[]): Promise<InvoiceDetails[]> {
+	const results = new Array<InvoiceDetails>(ids.length);
+	let next = 0;
+	const worker = async () => {
+		while (next < ids.length) {
+			const i = next++;
+			results[i] = await getInvoice(ids[i]);
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(DETAILS_CONCURRENCY, ids.length) }, worker));
+	return results;
+}

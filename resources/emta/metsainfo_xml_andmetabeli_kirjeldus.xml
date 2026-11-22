@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- edited with XMLSpy v2007 sp1 (http://www.altova.com) by smitt (EMBRACE) -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" attributeFormDefault="unqualified">
+	<xs:element name="Deklaratsioon">
+		<xs:annotation>
+			<xs:documentation>Comment describing your root element</xs:documentation>
+		</xs:annotation>
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="Aasta" type="xs:gYear"/>
+				<xs:element name="Kvartal">
+					<xs:simpleType>
+						<xs:restriction base="xs:int">
+							<xs:minInclusive value="1"/>
+							<xs:maxInclusive value="4"/>
+							<xs:totalDigits value="1"/>
+							<xs:fractionDigits value="0"/>
+						</xs:restriction>
+					</xs:simpleType>
+				</xs:element>
+				<xs:element name="Deklarandi_kood" type="xs:string"/>
+				<xs:element name="Kommentaar" minOccurs="0">
+					<xs:simpleType>
+						<xs:restriction base="xs:string">
+							<xs:maxLength value="2000"/>
+						</xs:restriction>
+					</xs:simpleType>
+				</xs:element>
+				<xs:element name="MMM">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="MMMTehing" minOccurs="0" maxOccurs="unbounded">
+								<xs:complexType>
+									<xs:sequence>
+										<xs:element name="Ostja_kood" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="50"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="Ostja_synnikuupaev" type="xs:date" minOccurs="0"/>
+										<xs:element name="Ostja_eesnimi" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="200"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="Ostja_nimi" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="200"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="Ostja_rikk">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:minLength value="2"/>
+													<xs:maxLength value="2"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="tehingu_kuupaev" type="xs:date"/>
+										<xs:element name="tehingu_dokumendi_nr">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="50"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kogus">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kogu_maksumus">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kaibemaks">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+									</xs:sequence>
+								</xs:complexType>
+							</xs:element>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="MMO">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="MMOTehing" minOccurs="0" maxOccurs="unbounded">
+								<xs:complexType>
+									<xs:sequence>
+										<xs:element name="myyja_kood" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="50"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="myyja_synnikuupaev" type="xs:date" minOccurs="0"/>
+										<xs:element name="myyja_eesnimi" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="200"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="myyja_nimi" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="200"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="tehingu_kuupaev" type="xs:date"/>
+										<xs:element name="tehingu_dokumendi_nr">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="50"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kogus">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kogu_maksumus">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kaibemaks">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+									</xs:sequence>
+								</xs:complexType>
+							</xs:element>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="ROM">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="ROMTehing" minOccurs="0" maxOccurs="unbounded">
+								<xs:complexType>
+									<xs:sequence>
+										<xs:element name="Ostja_kood" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="50"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="Ostja_synnikuupaev" type="xs:date" minOccurs="0"/>
+										<xs:element name="Ostja_eesnimi" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="200"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="Ostja_nimi" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="200"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="tehingu_kuupaev" type="xs:date"/>
+										<xs:element name="tehingu_dokumendi_nr">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="50"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kogus">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kogu_maksumus">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kaibemaks">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="metsateatis">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:minLength value="10"/>
+													<xs:maxLength value="25"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+									</xs:sequence>
+								</xs:complexType>
+							</xs:element>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="ROO">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="ROOTehing" minOccurs="0" maxOccurs="unbounded">
+								<xs:complexType>
+									<xs:sequence>
+										<xs:element name="myyja_kood" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="50"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="myyja_synnikuupaev" type="xs:date" minOccurs="0"/>
+										<xs:element name="myyja_eesnimi" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="200"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="myyja_nimi" minOccurs="0">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="200"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="tehingu_kuupaev" type="xs:date"/>
+										<xs:element name="tehingu_dokumendi_nr">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:maxLength value="50"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kogus">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kogu_maksumus">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="kaibemaks">
+											<xs:simpleType>
+												<xs:restriction base="xs:int">
+													<xs:totalDigits value="8"/>
+													<xs:fractionDigits value="0"/>
+													<xs:minInclusive value="0"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+										<xs:element name="metsateatis">
+											<xs:simpleType>
+												<xs:restriction base="xs:string">
+													<xs:minLength value="10"/>
+													<xs:maxLength value="25"/>
+												</xs:restriction>
+											</xs:simpleType>
+										</xs:element>
+									</xs:sequence>
+								</xs:complexType>
+							</xs:element>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>

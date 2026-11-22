@@ -1,0 +1,35 @@
+import { error, json } from '@sveltejs/kit';
+import { DECLARANT_CODE } from '$app/env/private';
+import { buildExport, quarterOfRange } from '#lib/emta.ts';
+import { FOREST_MATERIAL_ITEM } from '#lib/invoice.ts';
+import { getInvoices, getInvoicesWithItem, MeritError } from '#lib/server/merit.ts';
+import type { RequestHandler } from './$types';
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * GET /api/export/emta?from=YYYY-MM-DD&to=YYYY-MM-DD → the e-MTA forest transactions notice
+ * (MMM section) for the metsamat invoices in that range, plus a summary and the skipped invoices.
+ * The range must lie within one calendar quarter, because one file covers one quarter.
+ */
+export const GET: RequestHandler = async ({ url }) => {
+	const from = url.searchParams.get('from') ?? '';
+	const to = url.searchParams.get('to') ?? '';
+	if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) {
+		error(400, 'Query parameters "from" and "to" must be dates in YYYY-MM-DD format.');
+	}
+	const quarter = quarterOfRange(from, to);
+	if (!quarter) error(400, 'The date range must lie within one calendar quarter.');
+	if (!DECLARANT_CODE) {
+		error(500, 'DECLARANT_CODE is not set. Add your registry code to .env and restart the app.');
+	}
+
+	try {
+		const list = await getInvoicesWithItem(FOREST_MATERIAL_ITEM, from, to);
+		const invoices = await getInvoices(list.map((invoice) => invoice.SIHId));
+		return json(buildExport(invoices, quarter, DECLARANT_CODE));
+	} catch (e) {
+		if (e instanceof MeritError) error(502, `Merit API error (${e.status}): ${e.message}`);
+		throw e;
+	}
+};
