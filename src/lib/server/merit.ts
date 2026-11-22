@@ -4,12 +4,15 @@ import type { InvoiceDetails, InvoiceListItem } from '#lib/invoice.ts';
 
 const BASE_URL = 'https://aktiva.merit.ee/api';
 
+/** Merit error bodies can be whole stack traces; keep error messages to a readable length. */
+const MAX_ERROR_LENGTH = 500;
+
 export class MeritError extends Error {
 	constructor(
 		message: string,
 		readonly status: number
 	) {
-		super(message);
+		super(message.length > MAX_ERROR_LENGTH ? `${message.slice(0, MAX_ERROR_LENGTH)}…` : message);
 	}
 }
 

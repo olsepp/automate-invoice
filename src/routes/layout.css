@@ -1,2 +1,78 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
+
+/*
+ * Design tokens. Components use these semantic names (bg-surface, text-muted, bg-accent, …)
+ * instead of raw palette classes, so the look can be changed (or a dark mode added) here.
+ */
+@theme {
+	--font-sans:
+		'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+	--color-canvas: var(--color-stone-50);
+	--color-surface: var(--color-white);
+	--color-border: var(--color-stone-200);
+	--color-ink: var(--color-stone-900);
+	--color-muted: var(--color-stone-500);
+
+	--color-accent: #1f5f45;
+	--color-accent-hover: #184c37;
+	--color-accent-soft: color-mix(in oklab, #1f5f45 8%, transparent);
+
+	--color-warning-50: var(--color-amber-50);
+	--color-warning-300: var(--color-amber-300);
+	--color-warning-900: var(--color-amber-900);
+
+	--color-danger-50: var(--color-red-50);
+	--color-danger-300: var(--color-red-300);
+	--color-danger-800: var(--color-red-800);
+
+	--color-success-50: var(--color-green-50);
+	--color-success-700: var(--color-green-700);
+
+	--radius-card: 0.75rem;
+	--radius-control: 0.5rem;
+
+	--animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
+
+	@keyframes indeterminate {
+		from {
+			transform: translateX(-100%);
+		}
+		to {
+			transform: translateX(250%);
+		}
+	}
+}
+
+@layer base {
+	html {
+		@apply bg-canvas text-ink antialiased;
+	}
+
+	body {
+		@apply min-h-screen bg-canvas font-sans text-sm;
+	}
+
+	/* One focus ring for every interactive element (keyboard focus only). */
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-accent;
+	}
+
+	/* Form controls (from @tailwindcss/forms) get the accent instead of the default blue. */
+	input:focus,
+	select:focus,
+	textarea:focus {
+		--tw-ring-color: var(--color-accent);
+		@apply border-accent;
+	}
+
+	summary {
+		@apply cursor-pointer;
+	}
+}
+
+/* A text input or select styled like the app's controls. */
+@utility control {
+	@apply h-9 rounded-control border-border bg-surface px-3 text-sm text-ink shadow-xs placeholder:text-muted;
+}

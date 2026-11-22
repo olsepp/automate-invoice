@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/env/private', () => ({ API_ID: '', API_KEY: '' }));
 
-const { formatTimestamp, sign, splitPeriod } = await import('./merit.ts');
+const { formatTimestamp, MeritError, sign, splitPeriod } = await import('./merit.ts');
 
 describe('splitPeriod', () => {
 	it('keeps a range of 3 months or less as one chunk', () => {
@@ -62,5 +62,16 @@ describe('sign', () => {
 describe('formatTimestamp', () => {
 	it('formats as yyyyMMddHHmmss in UTC', () => {
 		expect(formatTimestamp(new Date('2024-06-24T23:59:02+03:00'))).toBe('20240624205902');
+	});
+});
+
+describe('MeritError', () => {
+	it('keeps short messages', () => {
+		expect(new MeritError('Bad request', 400).message).toBe('Bad request');
+	});
+
+	it('truncates long messages such as stack traces', () => {
+		const message = new MeritError('x'.repeat(2000), 500).message;
+		expect(message).toBe(`${'x'.repeat(500)}…`);
 	});
 });

@@ -1,25 +1,92 @@
 <script lang="ts">
+	import { ArrowLeft, ChevronRight, CircleCheck } from '@lucide/svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Callout from '#lib/components/ui/Callout.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import Stat from '#lib/components/ui/Stat.svelte';
+	import { quarterOf } from '#lib/emta.ts';
+	import { formatDate, formatMoney, formatNumber } from '#lib/format.ts';
+	import { readHeader, readLines, readPayments } from '#lib/invoice-details.ts';
+	import { isoDate, isValidPeriod, periodLabel, periodSearch, quarterLabel } from '#lib/period.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const header = $derived(data.invoice.Header);
-	const lines = $derived(data.invoice.Lines ?? []);
-	const payments = $derived(data.invoice.Payments ?? []);
-	const attachment = $derived(data.invoice.Attachment);
+	const today = isoDate();
+
+	const details = $derived(readHeader(data.invoice.Header));
+	const lines = $derived(readLines(data.invoice.Lines));
+	const payments = $derived(readPayments(data.invoice.Payments));
+	const hasMethod = $derived(payments.some((payment) => payment.method));
+
+	// ---------------------------------------------------------------------------------------------
+	// Back link: to the list's period, which list links pass in the URL.
+
+	const back = $derived.by(() => {
+		const period = {
+			from: page.url.searchParams.get('from') ?? '',
+			to: page.url.searchParams.get('to') ?? ''
+		};
+		return isValidPeriod(period)
+			? {
+					href: resolve(`/${periodSearch(period)}`),
+					label: `${periodLabel(period.from, period.to)} invoices`
+				}
+			: { href: resolve('/'), label: 'Invoices' };
+	});
+
+	/** Coming from the list, going back in history keeps its scroll position and cached data. */
+	let fromList = $state(false);
+	afterNavigate(({ from }) => {
+		fromList = from?.route.id === '/';
+	});
+
+	function goBack(event: MouseEvent) {
+		if (!fromList || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+		event.preventDefault();
+		history.back();
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Formatting. Missing values show as a dash; the raw view below has whatever Merit sent.
+
+	const DASH = '—';
+	const money = (value: number | null) =>
+		value === null
+			? DASH
+			: details.currency
+				? formatMoney(value, details.currency)
+				: formatNumber(value, { minDecimals: 2, maxDecimals: 2 });
+	/** Table amounts leave out the currency; the card header names it once. */
+	const amount = (value: number | null) =>
+		value === null ? DASH : formatNumber(value, { minDecimals: 2, maxDecimals: 2 });
+	const quantity = (value: number | null) =>
+		value === null ? DASH : formatNumber(value, { maxDecimals: 3 });
+	const price = (value: number | null) =>
+		value === null ? DASH : formatNumber(value, { minDecimals: 2, maxDecimals: 4 });
+	const date = (value: string | null) => (value ? formatDate(value) : DASH);
+
+	const exportQuarter = $derived(details.date ? quarterLabel(quarterOf(details.date)) : null);
+
+	// ---------------------------------------------------------------------------------------------
+	// Raw view
 
 	/** Every key that appears in any row, in first-seen order. */
 	function columns(rows: Record<string, unknown>[]) {
 		return [...new Set(rows.flatMap((row) => Object.keys(row)))];
 	}
 
+	/** Merit's raw values, shown as text. Only for the "All fields from Merit" view. */
 	function format(value: unknown): string {
-		if (value === null || value === undefined || value === '') return '—';
+		if (value === null || value === undefined || value === '') return DASH;
 		if (typeof value === 'number') return value.toString();
 		if (typeof value === 'boolean') return value ? 'Yes' : 'No';
 		if (typeof value === 'string') return value.replace(/^(\d{4}-\d{2}-\d{2})T00:00:00$/, '$1');
-		if (Array.isArray(value)) return value.length ? value.map(format).join('; ') : '—';
+		if (Array.isArray(value)) return value.length ? value.map(format).join('; ') : DASH;
 		if (typeof value === 'object') {
 			return Object.entries(value)
 				.map(([key, v]) => `${key}: ${format(v)}`)
@@ -27,76 +94,249 @@
 		}
 		return JSON.stringify(value);
 	}
+
+	const rawHeader = $derived(Object.entries(data.invoice.Header ?? {}));
+	const rawLines = $derived(data.invoice.Lines ?? []);
+	const rawPayments = $derived(data.invoice.Payments ?? []);
 </script>
 
 <svelte:head>
-	<title>Invoice {header.InvoiceNo}</title>
+	<title>Invoice {details.number ?? ''} · Sales invoice processor</title>
 </svelte:head>
 
-<main class="mx-auto max-w-6xl p-8">
-	<a href={resolve('/')} class="text-sm text-gray-600 hover:underline">← Back to invoices</a>
-
-	<h1 class="mt-4 text-2xl font-semibold">Invoice {header.InvoiceNo}</h1>
-	<p class="text-gray-600">{header.CustomerName}</p>
-
-	<h2 class="mt-8 text-lg font-semibold">Header</h2>
-	<dl class="mt-2 grid grid-cols-1 gap-x-8 text-sm sm:grid-cols-2">
-		{#each Object.entries(header) as [key, value] (key)}
-			<div class="flex justify-between gap-4 border-b py-1.5">
-				<dt class="text-gray-600">{key}</dt>
-				<dd class="text-right break-all">{format(value)}</dd>
+{#snippet rawTable(title: string, rows: Record<string, unknown>[], empty: string)}
+	<section>
+		<h3 class="text-sm font-semibold">
+			{title} <span class="font-normal text-muted tabular-nums">({rows.length})</span>
+		</h3>
+		{#if rows.length}
+			{@const cols = columns(rows)}
+			<div class="mt-2 overflow-x-auto rounded-control border border-border">
+				<table class="w-full text-left text-xs whitespace-nowrap">
+					<thead class="bg-stone-50 text-muted">
+						<tr>
+							{#each cols as col (col)}
+								<th scope="col" class="px-3 py-2 font-medium">{col}</th>
+							{/each}
+						</tr>
+					</thead>
+					<tbody>
+						{#each rows as row, i (i)}
+							<tr class="border-t border-border">
+								{#each cols as col (col)}<td class="px-3 py-2">{format(row[col])}</td>{/each}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
 			</div>
-		{/each}
-	</dl>
+		{:else}
+			<p class="mt-2 text-sm text-muted">{empty}</p>
+		{/if}
+	</section>
+{/snippet}
 
-	<h2 class="mt-8 text-lg font-semibold">Lines ({lines.length})</h2>
-	{#if lines.length}
-		{@const cols = columns(lines)}
-		<div class="mt-2 overflow-x-auto">
-			<table class="w-full text-left text-sm whitespace-nowrap">
-				<thead class="border-b">
-					<tr>
-						{#each cols as col (col)}<th class="py-2 pr-4">{col}</th>{/each}
-					</tr>
-				</thead>
-				<tbody>
-					{#each lines as line, i (i)}
-						<tr class="border-b">
-							{#each cols as col (col)}<td class="py-2 pr-4">{format(line[col])}</td>{/each}
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+<div class="space-y-6">
+	<a
+		href={back.href}
+		onclick={goBack}
+		class="inline-flex items-center gap-1.5 rounded-control text-sm text-muted hover:text-ink"
+	>
+		<ArrowLeft size={16} />
+		{back.label}
+	</a>
+
+	<!-- Header -->
+	<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+		<div class="min-w-0">
+			<h1 class="text-2xl font-semibold tracking-tight">
+				Invoice {details.number ?? DASH}
+			</h1>
+			<p class="mt-1 text-sm text-muted">
+				{details.customer ?? 'Unknown customer'}
+				{#if details.regNo}
+					· <span class="tabular-nums">{details.regNo}</span>
+				{:else}
+					· <span class="text-amber-700">no registry code</span>
+				{/if}
+			</p>
 		</div>
-	{:else}
-		<p class="mt-2 text-sm text-gray-600">No lines.</p>
+		{#if details.paid !== null}
+			<StatusBadge paid={details.paid} dueDate={details.dueDate} {today} showDue class="mt-1.5" />
+		{/if}
+	</div>
+
+	<!-- Key figures -->
+	<Card>
+		<dl class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+			<Stat
+				label="Date"
+				value={date(details.date)}
+				secondary={details.dueDate ? `Due ${formatDate(details.dueDate)}` : undefined}
+			/>
+			<Stat label="Net" value={money(details.net)} />
+			<Stat label="VAT" value={money(details.vat)} />
+			<Stat label="Total" value={money(details.total)} />
+		</dl>
+	</Card>
+
+	<!-- Export check -->
+	{#if data.skipReason}
+		<Callout tone="warning" title="Skipped in the e-MTA export">
+			<p>{data.skipReason}</p>
+		</Callout>
+	{:else if exportQuarter}
+		<p class="flex items-center gap-2 text-sm text-muted">
+			<CircleCheck size={16} class="shrink-0 text-success-700" />
+			Included in the {exportQuarter} e-MTA export.
+		</p>
 	{/if}
 
-	<h2 class="mt-8 text-lg font-semibold">Payments ({payments.length})</h2>
-	{#if payments.length}
-		{@const cols = columns(payments)}
-		<div class="mt-2 overflow-x-auto">
-			<table class="w-full text-left text-sm whitespace-nowrap">
-				<thead class="border-b">
-					<tr>
-						{#each cols as col (col)}<th class="py-2 pr-4">{col}</th>{/each}
-					</tr>
-				</thead>
-				<tbody>
-					{#each payments as payment, i (i)}
-						<tr class="border-b">
-							{#each cols as col (col)}<td class="py-2 pr-4">{format(payment[col])}</td>{/each}
+	<!-- Lines -->
+	<Card padded={false}>
+		{#snippet header()}
+			<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+				<h2 class="text-lg font-semibold">
+					Lines <span class="font-normal text-muted tabular-nums">({lines.length})</span>
+				</h2>
+				{#if lines.length && details.currency}
+					<p class="text-xs text-muted">Amounts in {details.currency}</p>
+				{/if}
+			</div>
+		{/snippet}
+		{#if lines.length}
+			<div class="overflow-x-auto">
+				<table class="w-full min-w-[42rem] text-left text-sm">
+					<thead class="text-xs text-muted">
+						<tr>
+							<th scope="col" class="py-2.5 pr-4 pl-5 font-medium sm:pl-6">Item</th>
+							<th scope="col" class="px-4 py-2.5 font-medium">Description</th>
+							<th scope="col" class="px-4 py-2.5 text-right font-medium">Qty</th>
+							<th scope="col" class="px-4 py-2.5 font-medium">Unit</th>
+							<th scope="col" class="px-4 py-2.5 text-right font-medium">Price</th>
+							<th scope="col" class="px-4 py-2.5 text-right font-medium">VAT</th>
+							<th scope="col" class="py-2.5 pr-5 pl-4 text-right font-medium sm:pr-6">Total</th>
 						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
-	{:else}
-		<p class="mt-2 text-sm text-gray-600">No payments.</p>
-	{/if}
+					</thead>
+					<tbody>
+						{#each lines as line, i (i)}
+							<tr class="border-t border-border {line.forest ? 'bg-accent-soft' : ''}">
+								<td
+									class="py-3 pr-4 pl-5 align-top sm:pl-6 {line.forest
+										? 'shadow-[inset_3px_0_0_var(--color-accent)]'
+										: ''}"
+								>
+									<div class="font-medium whitespace-nowrap">{line.code ?? DASH}</div>
+									{#if line.forest}
+										<Badge tone="accent" class="mt-1">Forest material</Badge>
+									{/if}
+								</td>
+								<td class="min-w-40 px-4 py-3 align-top">{line.description ?? DASH}</td>
+								<td class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">
+									{quantity(line.quantity)}
+								</td>
+								<td class="px-4 py-3 align-top whitespace-nowrap">{line.unit ?? DASH}</td>
+								<td class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">
+									{price(line.price)}
+								</td>
+								<td class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">
+									<div>{amount(line.vat)}</div>
+									{#if line.vatPct !== null}
+										<div class="text-xs text-muted">{formatNumber(line.vatPct)} %</div>
+									{/if}
+								</td>
+								<td
+									class="py-3 pr-5 pl-4 text-right align-top font-medium whitespace-nowrap tabular-nums sm:pr-6"
+								>
+									{amount(line.total)}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<p class="px-5 py-6 text-sm text-muted sm:px-6">This invoice has no lines.</p>
+		{/if}
+	</Card>
 
-	<h2 class="mt-8 text-lg font-semibold">Attachment</h2>
-	<p class="mt-2 text-sm text-gray-600">
-		{attachment?.Filename ?? 'Not requested (AddAttachment is false).'}
-	</p>
-</main>
+	<!-- Payments -->
+	<Card padded={false}>
+		{#snippet header()}
+			<h2 class="text-lg font-semibold">Payments</h2>
+		{/snippet}
+		{#if payments.length}
+			<div class="overflow-x-auto">
+				<table class="w-full text-left text-sm">
+					<thead class="text-xs text-muted">
+						<tr>
+							<th scope="col" class="py-2.5 pr-4 pl-5 font-medium sm:pl-6">Date</th>
+							<th
+								scope="col"
+								class="py-2.5 pl-4 text-right font-medium {hasMethod ? 'pr-4' : 'pr-5 sm:pr-6'}"
+							>
+								Amount
+							</th>
+							{#if hasMethod}
+								<th scope="col" class="py-2.5 pr-5 pl-4 font-medium sm:pr-6">Method</th>
+							{/if}
+						</tr>
+					</thead>
+					<tbody>
+						{#each payments as payment, i (i)}
+							<tr class="border-t border-border">
+								<td class="py-3 pr-4 pl-5 whitespace-nowrap tabular-nums sm:pl-6">
+									{date(payment.date)}
+								</td>
+								<td
+									class="py-3 pl-4 text-right whitespace-nowrap tabular-nums {hasMethod
+										? 'pr-4'
+										: 'pr-5 sm:pr-6'}"
+								>
+									{money(payment.amount)}
+								</td>
+								{#if hasMethod}
+									<td class="py-3 pr-5 pl-4 sm:pr-6">{payment.method ?? DASH}</td>
+								{/if}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<p class="px-5 py-6 text-sm text-muted sm:px-6">No payments yet.</p>
+		{/if}
+	</Card>
+
+	<!-- Raw view -->
+	<details class="group rounded-card border border-border bg-surface shadow-xs">
+		<summary
+			class="flex cursor-pointer list-none items-center gap-2 rounded-card px-5 py-4 text-sm font-medium sm:px-6 [&::-webkit-details-marker]:hidden"
+		>
+			<ChevronRight size={16} class="text-muted transition-transform group-open:rotate-90" />
+			All fields from Merit
+		</summary>
+		<div class="space-y-8 border-t border-border p-5 sm:p-6">
+			<section>
+				<h3 class="text-sm font-semibold">Header</h3>
+				<dl class="mt-2 grid grid-cols-1 gap-x-8 text-xs sm:grid-cols-2">
+					{#each rawHeader as [key, value] (key)}
+						<div class="flex justify-between gap-4 border-b border-border py-1.5">
+							<dt class="text-muted">{key}</dt>
+							<dd class="text-right break-all">{format(value)}</dd>
+						</div>
+					{/each}
+				</dl>
+			</section>
+
+			{@render rawTable('Lines', rawLines, 'No lines.')}
+			{@render rawTable('Payments', rawPayments, 'No payments.')}
+
+			<section>
+				<h3 class="text-sm font-semibold">Attachment</h3>
+				<p class="mt-2 text-sm text-muted">
+					{data.invoice.Attachment?.Filename ?? 'Not requested (AddAttachment is false).'}
+				</p>
+			</section>
+		</div>
+	</details>
+</div>

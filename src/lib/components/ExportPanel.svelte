@@ -1,0 +1,355 @@
+<script lang="ts">
+	import {
+		Check,
+		CircleCheck,
+		Copy,
+		Download,
+		FileCode,
+		RefreshCw,
+		TriangleAlert
+	} from '@lucide/svelte';
+	import { slide } from 'svelte/transition';
+	import { resolve } from '$app/paths';
+	import type { EmtaExport } from '#lib/emta.ts';
+	import type { ExportState } from '#lib/export-state.ts';
+	import { quarterOf, quarterOfRange, quarterRange } from '#lib/emta.ts';
+	import { formatDate, formatDecimalString, formatNumber } from '#lib/format.ts';
+	import { motion, scrollToHash } from '#lib/motion.ts';
+	import {
+		periodSearch,
+		quarterLabel,
+		quartersTouched,
+		sameQuarter,
+		type Period
+	} from '#lib/period.ts';
+	import Button from './ui/Button.svelte';
+	import Callout from './ui/Callout.svelte';
+	import ProgressBar from './ui/ProgressBar.svelte';
+	import Stat from './ui/Stat.svelte';
+	import Step, { type StepStatus } from './ui/Step.svelte';
+
+	type Props = {
+		period: Period;
+		/** YYYY-MM-DD */
+		today: string;
+		/** Our registry code; without it the export can't be made. */
+		declarantCode: string | null;
+		/** Invoices in the list, or null while step 2 has no data. */
+		invoiceCount: number | null;
+		progress: ExportState;
+		onprepare: () => void;
+		onperiodchange: (period: Period) => void;
+	};
+
+	let { period, today, declarantCode, invoiceCount, progress, onprepare, onperiodchange }: Props =
+		$props();
+
+	const quarter = $derived(quarterOfRange(period.from, period.to));
+	const touched = $derived(quarter ? [] : quartersTouched(period));
+	const inProgress = $derived(!!quarter && sameQuarter(quarter, quarterOf(today)));
+
+	const status: StepStatus = $derived(
+		progress.status === 'done'
+			? 'done'
+			: invoiceCount === null || !declarantCode || !quarter
+				? 'locked'
+				: 'current'
+	);
+
+	const plural = (n: number, one: string, many: string) =>
+		`${formatNumber(n)} ${n === 1 ? one : many}`;
+	/** "a", "a and b", "a, b and c" */
+	const listing = (items: string[]) =>
+		items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+	const skippedTitle = (n: number) =>
+		n === 1
+			? '1 invoice was skipped. Fix it in Merit, then prepare again.'
+			: `${formatNumber(n)} invoices were skipped. Fix them in Merit, then prepare again.`;
+	const whole = (n: number) => formatNumber(n, { maxDecimals: 0 });
+
+	const liveMessage = $derived.by(() => {
+		if (progress.status === 'preparing') return 'Preparing the XML file…';
+		if (progress.status === 'error') return `Export failed: ${progress.error.message}`;
+		if (progress.status !== 'done') return '';
+		const { rows, skipped } = progress.result;
+		return `XML ready: ${plural(rows.length, 'transaction', 'transactions')}${skipped.length ? `, ${formatNumber(skipped.length)} skipped` : ''}.`;
+	});
+
+	// Short-lived confirmations on the Copy and Download buttons.
+	let copied = $state(false);
+	let downloaded = $state(false);
+	function flash(set: (value: boolean) => void) {
+		set(true);
+		setTimeout(() => set(false), 2000);
+	}
+
+	async function copyXml(xml: string) {
+		try {
+			await navigator.clipboard.writeText(xml);
+			flash((v) => (copied = v));
+		} catch {
+			// Clipboard blocked (e.g. no permission); the XML can still be selected by hand.
+		}
+	}
+
+	function downloadXml(result: EmtaExport) {
+		const url = URL.createObjectURL(new Blob([result.xml], { type: 'application/xml' }));
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = result.filename;
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url));
+		flash((v) => (downloaded = v));
+	}
+
+	const detailsHref = (id: string) => resolve(`/invoices/[id]${periodSearch(period)}`, { id });
+</script>
+
+<Step
+	id="export"
+	tabindex={-1}
+	step={3}
+	title="e-MTA export"
+	subtitle={quarter ? quarterLabel(quarter) : undefined}
+	{status}
+	class="scroll-mt-6 focus:outline-none"
+>
+	<p class="sr-only" role="status">{liveMessage}</p>
+
+	{#if !declarantCode}
+		<Callout tone="warning" title="The export isn't set up yet">
+			Add your registry code as <code class="font-mono text-xs">DECLARANT_CODE</code> in
+			<code class="font-mono text-xs">.env</code> and restart the app to enable the export.
+		</Callout>
+	{:else if !quarter}
+		<Callout title="One file covers one calendar quarter.">
+			{#if touched.length <= 4}
+				This range covers {listing(touched.map(quarterLabel))}.
+			{:else}
+				This range covers {formatNumber(touched.length)} quarters.
+				<a href="#period" class="font-medium text-accent hover:underline" onclick={scrollToHash}>
+					Pick a quarter
+				</a>
+			{/if}
+			{#snippet actions()}
+				{#if touched.length <= 4}
+					{#each touched as q (quarterLabel(q))}
+						<Button size="sm" onclick={() => onperiodchange(quarterRange(q))}>
+							Use {quarterLabel(q)}
+						</Button>
+					{/each}
+				{/if}
+			{/snippet}
+		</Callout>
+	{:else if invoiceCount === null}
+		<p class="text-muted">The export is available once the invoices are loaded.</p>
+	{:else}
+		{@const label = quarterLabel(quarter)}
+		{@const preparing = progress.status === 'preparing'}
+		<div class="space-y-4">
+			<div>
+				<h3 class="font-semibold">Forest transactions notice, {label}</h3>
+				<p class="mt-1 text-muted">
+					{plural(invoiceCount, 'invoice', 'invoices')} will be checked. This fetches each invoice from
+					Merit and can take up to a minute.
+				</p>
+			</div>
+
+			{#if !quarter.full}
+				<Callout tone="warning">
+					This range covers only part of {label}. If e-MTA replaces the quarter's data on upload,
+					sales outside the range would be missing.
+					{#snippet actions()}
+						<Button size="sm" onclick={() => onperiodchange(quarterRange(quarter))}>
+							Use the full quarter
+						</Button>
+					{/snippet}
+				</Callout>
+			{/if}
+			{#if inProgress}
+				<Callout tone="warning">
+					{label} isn't over yet. Sales made after today won't be in this file.
+				</Callout>
+			{/if}
+
+			{#if progress.status !== 'done'}
+				<div class="space-y-3">
+					<Button variant="primary" icon={FileCode} loading={preparing} onclick={onprepare}>
+						{preparing ? 'Preparing…' : 'Prepare XML file'}
+					</Button>
+					{#if preparing}
+						<div class="max-w-sm space-y-2" transition:slide={{ duration: motion(150) }}>
+							<ProgressBar label="Preparing the XML file" class="rounded-full" />
+							<p class="text-xs text-muted">
+								Checking {plural(invoiceCount, 'invoice', 'invoices')} in Merit…
+							</p>
+						</div>
+					{/if}
+				</div>
+			{/if}
+
+			{#if progress.status === 'error'}
+				<div transition:slide={{ duration: motion(200) }}>
+					<Callout
+						tone="danger"
+						title="Couldn't prepare the XML file."
+						details={progress.error.details}
+					>
+						{progress.error.message}
+						{#snippet actions()}
+							<Button size="sm" icon={RefreshCw} onclick={onprepare}>Try again</Button>
+						{/snippet}
+					</Callout>
+				</div>
+			{/if}
+
+			{#if progress.status === 'done'}
+				{@const result = progress.result}
+				{@const totals = result.totals}
+				<div class="space-y-5" transition:slide={{ duration: motion(200) }}>
+					<p class="flex items-center gap-2 font-medium">
+						{#if result.skipped.length}
+							<TriangleAlert size={16} class="text-amber-600" />
+							{plural(result.rows.length, 'transaction', 'transactions')},
+							{plural(result.skipped.length, 'invoice', 'invoices')} skipped
+						{:else}
+							<CircleCheck size={16} class="text-success-700" />
+							Ready: {plural(result.rows.length, 'transaction', 'transactions')}
+						{/if}
+					</p>
+
+					<dl
+						class="grid grid-cols-2 gap-x-6 gap-y-4 rounded-control border border-border bg-stone-50 p-4 sm:grid-cols-4"
+					>
+						<Stat size="lg" label="Rows" value={formatNumber(result.rows.length)} />
+						<Stat
+							size="lg"
+							label="Quantity (tm)"
+							value={whole(totals.rounded.quantity)}
+							secondary="Merit: {formatDecimalString(totals.exact.quantity)}"
+						/>
+						<Stat
+							size="lg"
+							label="Total incl. VAT (€)"
+							value={whole(totals.rounded.total)}
+							secondary="Merit: {formatDecimalString(totals.exact.total)}"
+						/>
+						<Stat
+							size="lg"
+							label="VAT (€)"
+							value={whole(totals.rounded.vat)}
+							secondary="Merit: {formatDecimalString(totals.exact.vat)}"
+						/>
+					</dl>
+
+					{#if result.skipped.length}
+						<Callout tone="warning" title={skippedTitle(result.skipped.length)}>
+							<ul class="divide-y divide-warning-300/60">
+								{#each result.skipped as skipped (skipped.invoiceId)}
+									<li class="flex flex-wrap gap-x-3 gap-y-0.5 py-2 first:pt-0 last:pb-0">
+										<a
+											href={detailsHref(skipped.invoiceId)}
+											class="font-medium underline underline-offset-2"
+										>
+											{skipped.invoiceNo}
+										</a>
+										<span>{skipped.customerName}</span>
+										<span class="basis-full sm:basis-auto sm:before:mr-3 sm:before:content-['·']">
+											{skipped.reason}
+										</span>
+									</li>
+								{/each}
+							</ul>
+							{#snippet actions()}
+								<Button size="sm" icon={RefreshCw} onclick={onprepare}>Prepare again</Button>
+							{/snippet}
+						</Callout>
+					{/if}
+
+					{#if result.rows.length}
+						<details class="group rounded-control border border-border">
+							<summary class="px-4 py-3 font-medium select-none">
+								Transactions in the file ({formatNumber(result.rows.length)})
+							</summary>
+							<div class="overflow-x-auto border-t border-border">
+								<table class="w-full min-w-[40rem] text-left text-sm">
+									<thead class="text-xs text-muted">
+										<tr class="border-b border-border">
+											<th scope="col" class="py-2 pr-3 pl-4 font-medium">Invoice</th>
+											<th scope="col" class="px-3 py-2 font-medium">Date</th>
+											<th scope="col" class="px-3 py-2 font-medium">Buyer</th>
+											<th scope="col" class="px-3 py-2 font-medium">Reg no</th>
+											<th scope="col" class="px-3 py-2 text-right font-medium">tm</th>
+											<th scope="col" class="px-3 py-2 text-right font-medium">Total €</th>
+											<th scope="col" class="py-2 pr-4 pl-3 text-right font-medium">VAT €</th>
+										</tr>
+									</thead>
+									<tbody>
+										{#each result.rows as row (row.invoiceId)}
+											<tr class="border-b border-border last:border-b-0">
+												<td class="py-2 pr-3 pl-4 font-medium whitespace-nowrap">
+													<a href={detailsHref(row.invoiceId)} class="hover:underline">
+														{row.documentNo}
+													</a>
+												</td>
+												<td class="px-3 py-2 whitespace-nowrap tabular-nums">
+													{formatDate(row.date)}
+												</td>
+												<td class="max-w-56 truncate px-3 py-2">{row.buyerName}</td>
+												<td class="px-3 py-2 tabular-nums">{row.buyerCode}</td>
+												{#each [[row.quantity, row.exact.quantity], [row.total, row.exact.total], [row.vat, row.exact.vat]] as const as [rounded, exact], i (i)}
+													<td
+														class="px-3 py-2 text-right whitespace-nowrap tabular-nums {i === 2
+															? 'pr-4'
+															: ''}"
+													>
+														{whole(rounded)}
+														<span class="ml-1 text-xs text-muted">
+															({formatDecimalString(exact)})
+														</span>
+													</td>
+												{/each}
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						</details>
+					{/if}
+
+					<details class="rounded-control border border-border">
+						<summary class="px-4 py-3 font-medium select-none">View XML</summary>
+						<div class="relative border-t border-border">
+							<div class="absolute top-2 right-2">
+								<Button size="sm" icon={copied ? Check : Copy} onclick={() => copyXml(result.xml)}>
+									{copied ? 'Copied' : 'Copy'}
+								</Button>
+							</div>
+							<pre
+								class="max-h-96 overflow-auto bg-stone-50 p-4 pr-28 font-mono text-xs leading-relaxed">{result.xml}</pre>
+						</div>
+					</details>
+
+					<Callout title="Before you upload">
+						e-MTA may replace data you've already entered by hand for this quarter. Include all of
+						the quarter's sales in the file, and check the totals in e-MTA before submitting.
+					</Callout>
+
+					<div class="flex flex-wrap gap-2">
+						<Button
+							variant="primary"
+							icon={downloaded ? Check : Download}
+							onclick={() => downloadXml(result)}
+							class="max-w-full"
+						>
+							<span class="truncate">
+								{downloaded ? 'Downloaded' : `Download ${result.filename}`}
+							</span>
+						</Button>
+						<Button icon={RefreshCw} onclick={onprepare}>Prepare again</Button>
+					</div>
+				</div>
+			{/if}
+		</div>
+	{/if}
+</Step>

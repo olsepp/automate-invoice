@@ -5,7 +5,7 @@
  * are required by the schema and always written empty.
  * Schema: resources/emta/metsainfo_xml_andmetabeli_kirjeldus.xml
  */
-import { FOREST_MATERIAL_ITEM, type InvoiceDetails } from '#lib/invoice.ts';
+import { FOREST_MATERIAL_ITEM, type InvoiceDetails, type InvoiceListItem } from '#lib/invoice.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Quarters
@@ -127,6 +127,25 @@ interface Sums {
 
 type Mapped = { row: ExportRow; sums: Sums } | { skipped: SkippedInvoice };
 
+// Skip reasons that the invoice list can already tell from list fields. The export and the list
+// share the wording, so the early hints and the export result never disagree.
+const currencyReason = (code: string) => `Currency is ${code}; only EUR invoices can be exported.`;
+const NO_REGISTRY_CODE = 'Customer has no registry code.';
+const registryCode = (regNo: string | null) => (regNo ?? '').replace(/\s+/g, '');
+
+/**
+ * Likely export problems of a list invoice, as skip reasons. These are early hints from the list
+ * fields only; the export, which also checks the lines, stays the authority.
+ */
+export function listWarnings(
+	item: Pick<InvoiceListItem, 'CurrencyCode' | 'CustomerRegNo'>
+): string[] {
+	const warnings: string[] = [];
+	if (item.CurrencyCode !== 'EUR') warnings.push(currencyReason(item.CurrencyCode));
+	if (!registryCode(item.CustomerRegNo)) warnings.push(NO_REGISTRY_CODE);
+	return warnings;
+}
+
 function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
 	const header = invoice.Header;
 	const skip = (reason: string): Mapped => ({
@@ -138,9 +157,7 @@ function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
 		}
 	});
 
-	if (header.CurrencyCode !== 'EUR') {
-		return skip(`Currency is ${header.CurrencyCode}; only EUR invoices can be exported.`);
-	}
+	if (header.CurrencyCode !== 'EUR') return skip(currencyReason(header.CurrencyCode));
 
 	const lines = (invoice.Lines ?? []).filter((line) => line.ArticleCode === FOREST_MATERIAL_ITEM);
 	if (lines.length === 0) return skip(`No ${FOREST_MATERIAL_ITEM} line.`);
@@ -159,8 +176,8 @@ function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
 		return skip('Negative quantity or amount (credit note?). Credit notes are not exported.');
 	}
 
-	const buyerCode = (header.CustomerRegNo ?? '').replace(/\s+/g, '');
-	if (!buyerCode) return skip('Customer has no registry code.');
+	const buyerCode = registryCode(header.CustomerRegNo);
+	if (!buyerCode) return skip(NO_REGISTRY_CODE);
 	if (buyerCode.length > 50) return skip('Customer registry code is longer than 50 characters.');
 
 	const buyerName = header.CustomerName?.trim() ?? '';
@@ -205,6 +222,16 @@ function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
 			}
 		}
 	};
+}
+
+/**
+ * Why the export would skip this invoice, or null if it would be exported. Without `quarter`,
+ * the quarter of the invoice date is used, so only problems with the invoice itself show up.
+ */
+export function checkInvoice(details: InvoiceDetails, quarter?: Quarter): string | null {
+	// An unparseable date gives a meaningless quarter, but mapInvoice rejects the date first.
+	const result = mapInvoice(details, quarter ?? quarterOf(details.Header.DocumentDate ?? ''));
+	return 'skipped' in result ? result.skipped.reason : null;
 }
 
 // ---------------------------------------------------------------------------------------------

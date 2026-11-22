@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { validateXML } from 'xmllint-wasm';
 import {
 	buildExport,
+	checkInvoice,
 	formatDecimal,
+	listWarnings,
 	quarterOf,
 	quarterOfRange,
 	quarterRange,
@@ -291,5 +293,79 @@ describe('XSD validation', () => {
 		const { xml } = buildExport([twoLineInvoice()], Q1_2026, DECLARANT);
 		const result = await validate(xml.replace('<kogus>19</kogus>', '<kogus>19.4</kogus>'));
 		expect(result.valid).toBe(false);
+	});
+});
+
+describe('listWarnings', () => {
+	it('is empty for a EUR invoice with a registry code', () => {
+		expect(listWarnings({ CurrencyCode: 'EUR', CustomerRegNo: '87654321' })).toEqual([]);
+	});
+
+	it('flags a missing or blank registry code', () => {
+		expect(listWarnings({ CurrencyCode: 'EUR', CustomerRegNo: null })).toEqual([
+			'Customer has no registry code.'
+		]);
+		expect(listWarnings({ CurrencyCode: 'EUR', CustomerRegNo: '  ' })).toHaveLength(1);
+	});
+
+	it('flags other currencies, together with other problems', () => {
+		expect(listWarnings({ CurrencyCode: 'SEK', CustomerRegNo: '' })).toEqual([
+			'Currency is SEK; only EUR invoices can be exported.',
+			'Customer has no registry code.'
+		]);
+	});
+
+	it('uses the same wording as the export', () => {
+		const noCode = invoice({ CustomerRegNo: null });
+		const sek = invoice({ CurrencyCode: 'SEK' });
+		const result = buildExport([noCode, sek], Q1_2026, DECLARANT);
+		expect(result.skipped.map((s) => s.reason)).toEqual([
+			...listWarnings(noCode.Header),
+			...listWarnings(sek.Header)
+		]);
+	});
+});
+
+describe('checkInvoice', () => {
+	it('is null for an invoice the export includes', () => {
+		expect(checkInvoice(twoLineInvoice())).toBeNull();
+		expect(checkInvoice(invoice(), Q1_2026)).toBeNull();
+	});
+
+	it('uses the quarter of the invoice date when none is given', () => {
+		expect(checkInvoice(invoice({ DocumentDate: '2026-08-12T00:00:00' }))).toBeNull();
+		expect(checkInvoice(invoice({ DocumentDate: '2026-08-12T00:00:00' }), Q1_2026)).toBe(
+			'Invoice date 2026-08-12 is outside 2026 Q1.'
+		);
+	});
+
+	it('gives the reason for invoices the export skips', () => {
+		expect(checkInvoice(invoice({ CurrencyCode: 'SEK' }))).toBe(
+			'Currency is SEK; only EUR invoices can be exported.'
+		);
+		expect(checkInvoice(invoice({ CustomerRegNo: null }))).toBe('Customer has no registry code.');
+		expect(checkInvoice(invoice({}, [line({ UOMName: 'rm' })]))).toBe(
+			'A metsamat line is in "rm", not tm.'
+		);
+		expect(checkInvoice(invoice({}, [line({ ArticleCode: 'transport' })]))).toBe(
+			'No metsamat line.'
+		);
+		expect(checkInvoice(invoice({ DocumentDate: 'soon' }))).toBe('Invalid invoice date "soon".');
+	});
+
+	it('agrees with buildExport', () => {
+		const invoices = [
+			invoice(),
+			invoice({ CurrencyCode: 'SEK' }),
+			invoice({ CustomerRegNo: ' ' }),
+			invoice({}, [line({ Quantity: -2, AmountInclVat: -2.48, VatAmount: -0.48 })]),
+			invoice({ DocumentDate: '2026-04-01T00:00:00' })
+		];
+		const result = buildExport(invoices, Q1_2026, DECLARANT);
+		const reasons = new Map(result.skipped.map((s) => [s.invoiceId, s.reason]));
+		for (const inv of invoices) {
+			expect(checkInvoice(inv, Q1_2026)).toBe(reasons.get(inv.Header.SIHId) ?? null);
+		}
+		expect(reasons.size).toBe(4);
 	});
 });
