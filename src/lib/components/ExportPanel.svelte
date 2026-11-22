@@ -25,6 +25,7 @@
 	import Button from './ui/Button.svelte';
 	import Callout from './ui/Callout.svelte';
 	import ProgressBar from './ui/ProgressBar.svelte';
+	import SegmentedControl from './ui/SegmentedControl.svelte';
 	import Stat from './ui/Stat.svelte';
 	import Step, { type StepStatus } from './ui/Step.svelte';
 
@@ -103,6 +104,38 @@
 	}
 
 	const detailsHref = (id: string) => resolve(`/invoices/[id]${periodSearch(period)}`, { id });
+
+	/** The XML file as tables: top-level values, and one table per section (MMM, MMO, …). */
+	interface XmlTables {
+		fields: { name: string; value: string }[];
+		sections: { name: string; columns: string[]; rows: string[][] }[];
+	}
+
+	/** Reads the generated XML back, so the table shows exactly what's in the file. */
+	function xmlTables(xml: string): XmlTables | null {
+		if (typeof DOMParser === 'undefined') return null;
+		const doc = new DOMParser().parseFromString(xml, 'application/xml');
+		if (doc.querySelector('parsererror')) return null;
+		const tables: XmlTables = { fields: [], sections: [] };
+		for (const element of doc.documentElement.children) {
+			const text = element.textContent?.trim() ?? '';
+			if (element.children.length === 0 && text) {
+				tables.fields.push({ name: element.tagName, value: text });
+				continue;
+			}
+			const records = [...element.children];
+			const columns = [...new Set(records.flatMap((r) => [...r.children].map((c) => c.tagName)))];
+			const rows = records.map((record) =>
+				columns.map(
+					(column) => [...record.children].find((c) => c.tagName === column)?.textContent ?? ''
+				)
+			);
+			tables.sections.push({ name: element.tagName, columns, rows });
+		}
+		return tables;
+	}
+
+	let xmlView = $state<'table' | 'xml'>('table');
 </script>
 
 <Step
@@ -206,6 +239,8 @@
 			{#if progress.status === 'done'}
 				{@const result = progress.result}
 				{@const totals = result.totals}
+				{@const tables = xmlTables(result.xml)}
+				{@const view = tables ? xmlView : 'xml'}
 				<div class="space-y-5" transition:slide={{ duration: motion(200) }}>
 					<p class="flex items-center gap-2 font-medium">
 						{#if result.skipped.length}
@@ -319,14 +354,82 @@
 
 					<details class="rounded-control border border-border">
 						<summary class="px-4 py-3 font-medium select-none">View XML</summary>
-						<div class="relative border-t border-border">
-							<div class="absolute top-2 right-2">
-								<Button size="sm" icon={copied ? Check : Copy} onclick={() => copyXml(result.xml)}>
-									{copied ? 'Copied' : 'Copy'}
+						<div class="border-t border-border">
+							<div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+								{#if tables}
+									<SegmentedControl
+										label="XML view"
+										value={xmlView}
+										options={[
+											{ value: 'table', label: 'Table' },
+											{ value: 'xml', label: 'XML' }
+										]}
+										onchange={(v) => (xmlView = v as 'table' | 'xml')}
+									/>
+								{/if}
+								<Button
+									size="sm"
+									icon={copied ? Check : Copy}
+									onclick={() => copyXml(result.xml)}
+									class="ml-auto"
+								>
+									{copied ? 'Copied' : 'Copy XML'}
 								</Button>
 							</div>
-							<pre
-								class="max-h-96 overflow-auto bg-stone-50 p-4 pr-28 font-mono text-xs leading-relaxed">{result.xml}</pre>
+							{#if view === 'table' && tables}
+								<div class="max-h-96 overflow-auto border-t border-border font-mono text-xs">
+									<dl class="flex flex-wrap gap-x-6 gap-y-2 bg-stone-50 px-4 py-3">
+										{#each tables.fields as field (field.name)}
+											<div>
+												<dt class="text-muted">{field.name}</dt>
+												<dd class="font-medium">{field.value}</dd>
+											</div>
+										{/each}
+									</dl>
+									{#each tables.sections as section (section.name)}
+										<div class="border-t border-border">
+											<p class="px-4 py-2 font-medium">
+												{section.name}
+												<span class="ml-1 font-normal text-muted">
+													{section.rows.length
+														? `(${formatNumber(section.rows.length)})`
+														: '(empty)'}
+												</span>
+											</p>
+											{#if section.rows.length}
+												<table class="w-full text-left">
+													<thead class="text-muted">
+														<tr class="border-y border-border bg-stone-50">
+															{#each section.columns as column (column)}
+																<th
+																	scope="col"
+																	class="px-3 py-2 font-medium whitespace-nowrap first:pl-4 last:pr-4"
+																>
+																	{column}
+																</th>
+															{/each}
+														</tr>
+													</thead>
+													<tbody>
+														{#each section.rows as row, r (r)}
+															<tr class="border-b border-border last:border-b-0">
+																{#each row as cell, c (c)}
+																	<td class="px-3 py-1.5 whitespace-nowrap first:pl-4 last:pr-4">
+																		{cell}
+																	</td>
+																{/each}
+															</tr>
+														{/each}
+													</tbody>
+												</table>
+											{/if}
+										</div>
+									{/each}
+								</div>
+							{:else}
+								<pre
+									class="max-h-96 overflow-auto border-t border-border bg-stone-50 p-4 font-mono text-xs leading-relaxed">{result.xml}</pre>
+							{/if}
 						</div>
 					</details>
 
