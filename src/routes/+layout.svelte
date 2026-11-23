@@ -1,21 +1,33 @@
 <script lang="ts">
 	import '@fontsource-variable/inter';
 	import './layout.css';
-	import { TriangleAlert } from '@lucide/svelte';
+	import { LogOut, TriangleAlert } from '@lucide/svelte';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import NavigationProgress from '#lib/components/NavigationProgress.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	/**
+	 * A page restored from the back-forward cache (Back after logging out) still shows what it
+	 * showed then. Ask the server again: if the session is gone, its loads redirect to /login.
+	 */
+	function onPageShow(event: PageTransitionEvent) {
+		if (event.persisted) void invalidateAll();
+	}
 
 	/** The setup note lives in the export step; keep the period when already on the list. */
 	const setupHref = $derived(
 		`${resolve('/')}${page.url.pathname === resolve('/') ? page.url.search : ''}#export`
 	);
 </script>
+
+<svelte:window onpageshow={onPageShow} />
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
@@ -33,18 +45,27 @@
 			Müügiarvete töötleja
 		</a>
 
-		{#if data.declarantCode}
-			<span class="hidden text-xs text-muted tabular-nums sm:inline">
-				Deklarant {data.declarantCode}
-			</span>
-		{:else}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve('/') -->
-			<a href={setupHref} class="rounded-full">
-				<Badge tone="warning">
-					<TriangleAlert size={12} />
-					Deklarandi kood puudub
-				</Badge>
-			</a>
+		{#if data.loggedIn}
+			<div class="flex items-center gap-3">
+				{#if data.declarantCode}
+					<span class="hidden text-xs text-muted tabular-nums sm:inline">
+						Deklarant {data.declarantCode}
+					</span>
+				{:else}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve('/') -->
+					<a href={setupHref} class="rounded-full">
+						<Badge tone="warning">
+							<TriangleAlert size={12} />
+							Deklarandi kood puudub
+						</Badge>
+					</a>
+				{/if}
+
+				<!-- A plain form, so logging out reloads the page and clears cached lists. -->
+				<form method="POST" action={resolve('/logout')}>
+					<Button type="submit" variant="ghost" size="sm" icon={LogOut}>Logi välja</Button>
+				</form>
+			</div>
 		{/if}
 	</div>
 </header>

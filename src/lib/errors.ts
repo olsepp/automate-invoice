@@ -14,6 +14,7 @@ export function friendlyError(status: number | null, details: string): FriendlyE
 	let message: string;
 	if (status === null)
 		message = 'Rakenduse serveriga ei saanud ühendust. Kontrolli, et see töötab.';
+	else if (status === 401) message = 'Sessioon on aegunud. Laadi leht uuesti ja logi sisse.';
 	else if (status === 502) message = 'Merit ei vastanud ootuspäraselt. Proovi hetke pärast uuesti.';
 	// The API's 400 messages are written for people already.
 	else if (status === 400 && details) message = details;
