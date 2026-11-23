@@ -1,3 +1,3 @@
-# allow crawling everything by default
+# A private app: ask all crawlers to stay out
 User-agent: *
-Disallow:
+Disallow: /
