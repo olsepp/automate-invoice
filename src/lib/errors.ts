@@ -12,10 +12,11 @@ export interface FriendlyError {
  */
 export function friendlyError(status: number | null, details: string): FriendlyError {
 	let message: string;
-	if (status === null) message = "Couldn't reach the app server. Check that it's running.";
-	else if (status === 502) message = "Merit didn't respond as expected. Try again in a moment.";
+	if (status === null)
+		message = 'Rakenduse serveriga ei saanud ühendust. Kontrolli, et see töötab.';
+	else if (status === 502) message = 'Merit ei vastanud ootuspäraselt. Proovi hetke pärast uuesti.';
 	// The API's 400 messages are written for people already.
 	else if (status === 400 && details) message = details;
-	else message = 'Something went wrong.';
+	else message = 'Midagi läks valesti.';
 	return { message, details };
 }

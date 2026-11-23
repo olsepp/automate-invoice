@@ -63,7 +63,7 @@
 		{#if details}
 			<details class="group">
 				<summary class="w-fit text-xs font-medium opacity-80 hover:opacity-100">
-					Technical details
+					Tehnilised üksikasjad
 				</summary>
 				<pre
 					class="mt-2 max-h-48 overflow-auto rounded-md bg-white/60 p-2 font-mono text-xs break-all whitespace-pre-wrap opacity-90">{details}</pre>

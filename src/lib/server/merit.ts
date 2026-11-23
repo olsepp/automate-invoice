@@ -54,7 +54,7 @@ async function meritRequest<T>(path: string, payload: unknown): Promise<T> {
 	try {
 		data = JSON.parse(text);
 	} catch {
-		throw new MeritError(`Merit returned a non-JSON response: ${text.slice(0, 200)}`, 502);
+		throw new MeritError(`Merit tagastas vastuse, mis pole JSON: ${text.slice(0, 200)}`, 502);
 	}
 	// Older API output was a JSON string containing JSON.
 	if (typeof data === 'string') data = JSON.parse(data);

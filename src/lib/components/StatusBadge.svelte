@@ -9,7 +9,7 @@
 		dueDate?: string | null;
 		/** YYYY-MM-DD, to tell unpaid from overdue. */
 		today: string;
-		/** Writes the due date into the label ("Unpaid · due 4 Aug") instead of a tooltip. */
+		/** Writes the due date into the label ("Maksmata · tähtaeg 04.08") instead of a tooltip. */
 		showDue?: boolean;
 		class?: string;
 	};
@@ -17,9 +17,9 @@
 	let { paid, dueDate = null, today, showDue = false, class: className = '' }: Props = $props();
 
 	const badges: Record<InvoiceStatus, { tone: BadgeTone; label: string }> = {
-		paid: { tone: 'success', label: 'Paid' },
-		unpaid: { tone: 'neutral', label: 'Unpaid' },
-		overdue: { tone: 'warning', label: 'Overdue' }
+		paid: { tone: 'success', label: 'Makstud' },
+		unpaid: { tone: 'neutral', label: 'Maksmata' },
+		overdue: { tone: 'warning', label: 'Üle tähtaja' }
 	};
 
 	const badge = $derived(badges[invoiceStatus({ Paid: paid, DueDate: dueDate ?? '' }, today)]);
@@ -35,7 +35,7 @@
 <Badge
 	tone={badge.tone}
 	class={className}
-	title={due && !showDue && dueDate ? `Due ${formatDate(dueDate)}` : undefined}
+	title={due && !showDue && dueDate ? `Tähtaeg ${formatDate(dueDate)}` : undefined}
 >
-	{badge.label}{#if due && showDue}&nbsp;· due {due}{/if}
+	{badge.label}{#if due && showDue}&nbsp;· tähtaeg {due}{/if}
 </Badge>

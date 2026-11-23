@@ -59,21 +59,21 @@
 
 	const plural = (n: number, one: string, many: string) =>
 		`${formatNumber(n)} ${n === 1 ? one : many}`;
-	/** "a", "a and b", "a, b and c" */
+	/** "a", "a ja b", "a, b ja c" */
 	const listing = (items: string[]) =>
-		items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+		items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} ja ${items.at(-1)}`;
 	const skippedTitle = (n: number) =>
 		n === 1
-			? '1 invoice was skipped. Fix it in Merit, then prepare again.'
-			: `${formatNumber(n)} invoices were skipped. Fix them in Merit, then prepare again.`;
+			? '1 arve jäeti välja. Paranda see Meritis ja koosta fail uuesti.'
+			: `${formatNumber(n)} arvet jäeti välja. Paranda need Meritis ja koosta fail uuesti.`;
 	const whole = (n: number) => formatNumber(n, { maxDecimals: 0 });
 
 	const liveMessage = $derived.by(() => {
-		if (progress.status === 'preparing') return 'Preparing the XML file…';
-		if (progress.status === 'error') return `Export failed: ${progress.error.message}`;
+		if (progress.status === 'preparing') return 'XML-faili koostamine…';
+		if (progress.status === 'error') return `Eksport ebaõnnestus: ${progress.error.message}`;
 		if (progress.status !== 'done') return '';
 		const { rows, skipped } = progress.result;
-		return `XML ready: ${plural(rows.length, 'transaction', 'transactions')}${skipped.length ? `, ${formatNumber(skipped.length)} skipped` : ''}.`;
+		return `XML valmis: ${plural(rows.length, 'tehing', 'tehingut')}${skipped.length ? `, ${formatNumber(skipped.length)} välja jäetud` : ''}.`;
 	});
 
 	// Short-lived confirmations on the Copy and Download buttons.
@@ -142,7 +142,7 @@
 	id="export"
 	tabindex={-1}
 	step={3}
-	title="e-MTA export"
+	title="e-MTA eksport"
 	subtitle={quarter ? quarterLabel(quarter) : undefined}
 	{status}
 	class="scroll-mt-6 focus:outline-none"
@@ -150,71 +150,71 @@
 	<p class="sr-only" role="status">{liveMessage}</p>
 
 	{#if !declarantCode}
-		<Callout tone="warning" title="The export isn't set up yet">
-			Add your registry code as <code class="font-mono text-xs">DECLARANT_CODE</code> in
-			<code class="font-mono text-xs">.env</code> and restart the app to enable the export.
+		<Callout tone="warning" title="Eksport pole veel seadistatud">
+			Ekspordi lubamiseks lisa oma registrikood faili <code class="font-mono text-xs">.env</code>
+			muutujana <code class="font-mono text-xs">DECLARANT_CODE</code> ja taaskäivita rakendus.
 		</Callout>
 	{:else if !quarter}
-		<Callout title="One file covers one calendar quarter.">
+		<Callout title="Üks fail hõlmab ühte kalendrikvartalit.">
 			{#if touched.length <= 4}
-				This range covers {listing(touched.map(quarterLabel))}.
+				See vahemik hõlmab kvartaleid {listing(touched.map(quarterLabel))}.
 			{:else}
-				This range covers {formatNumber(touched.length)} quarters.
+				See vahemik hõlmab {formatNumber(touched.length)} kvartalit.
 				<a href="#period" class="font-medium text-accent hover:underline" onclick={scrollToHash}>
-					Pick a quarter
+					Vali kvartal
 				</a>
 			{/if}
 			{#snippet actions()}
 				{#if touched.length <= 4}
 					{#each touched as q (quarterLabel(q))}
 						<Button size="sm" onclick={() => onperiodchange(quarterRange(q))}>
-							Use {quarterLabel(q)}
+							Vali {quarterLabel(q)}
 						</Button>
 					{/each}
 				{/if}
 			{/snippet}
 		</Callout>
 	{:else if invoiceCount === null}
-		<p class="text-muted">The export is available once the invoices are loaded.</p>
+		<p class="text-muted">Eksport on saadaval, kui arved on laaditud.</p>
 	{:else}
 		{@const label = quarterLabel(quarter)}
 		{@const preparing = progress.status === 'preparing'}
 		<div class="space-y-4">
 			<div>
-				<h3 class="font-semibold">Forest transactions notice, {label}</h3>
+				<h3 class="font-semibold">Metsatehingute teatis, {label}</h3>
 				<p class="mt-1 text-muted">
-					{plural(invoiceCount, 'invoice', 'invoices')} will be checked. This fetches each invoice from
-					Merit and can take up to a minute.
+					Kontrollitakse {plural(invoiceCount, 'arve', 'arvet')}. Iga arve laaditakse Meritist
+					eraldi ja see võib võtta kuni minuti.
 				</p>
 			</div>
 
 			{#if !quarter.full}
 				<Callout tone="warning">
-					This range covers only part of {label}. If e-MTA replaces the quarter's data on upload,
-					sales outside the range would be missing.
+					See vahemik hõlmab ainult osa kvartalist {label}. Kui e-MTA asendab üleslaadimisel
+					kvartali andmed, jääksid vahemikust väljapoole jäävad müügid puudu.
 					{#snippet actions()}
 						<Button size="sm" onclick={() => onperiodchange(quarterRange(quarter))}>
-							Use the full quarter
+							Kasuta kogu kvartalit
 						</Button>
 					{/snippet}
 				</Callout>
 			{/if}
 			{#if inProgress}
 				<Callout tone="warning">
-					{label} isn't over yet. Sales made after today won't be in this file.
+					{label} pole veel lõppenud. Pärast tänast tehtud müügid sellesse faili ei jõua.
 				</Callout>
 			{/if}
 
 			{#if progress.status !== 'done'}
 				<div class="space-y-3">
 					<Button variant="primary" icon={FileCode} loading={preparing} onclick={onprepare}>
-						{preparing ? 'Preparing…' : 'Prepare XML file'}
+						{preparing ? 'Koostan…' : 'Koosta XML-fail'}
 					</Button>
 					{#if preparing}
 						<div class="max-w-sm space-y-2" transition:slide={{ duration: motion(150) }}>
-							<ProgressBar label="Preparing the XML file" class="rounded-full" />
+							<ProgressBar label="XML-faili koostamine" class="rounded-full" />
 							<p class="text-xs text-muted">
-								Checking {plural(invoiceCount, 'invoice', 'invoices')} in Merit…
+								Kontrollin Meritis arveid ({formatNumber(invoiceCount)})…
 							</p>
 						</div>
 					{/if}
@@ -225,12 +225,12 @@
 				<div transition:slide={{ duration: motion(200) }}>
 					<Callout
 						tone="danger"
-						title="Couldn't prepare the XML file."
+						title="XML-faili koostamine ebaõnnestus."
 						details={progress.error.details}
 					>
 						{progress.error.message}
 						{#snippet actions()}
-							<Button size="sm" icon={RefreshCw} onclick={onprepare}>Try again</Button>
+							<Button size="sm" icon={RefreshCw} onclick={onprepare}>Proovi uuesti</Button>
 						{/snippet}
 					</Callout>
 				</div>
@@ -245,33 +245,33 @@
 					<p class="flex items-center gap-2 font-medium">
 						{#if result.skipped.length}
 							<TriangleAlert size={16} class="text-amber-600" />
-							{plural(result.rows.length, 'transaction', 'transactions')},
-							{plural(result.skipped.length, 'invoice', 'invoices')} skipped
+							{plural(result.rows.length, 'tehing', 'tehingut')},
+							{plural(result.skipped.length, 'arve', 'arvet')} välja jäetud
 						{:else}
 							<CircleCheck size={16} class="text-success-700" />
-							Ready: {plural(result.rows.length, 'transaction', 'transactions')}
+							Valmis: {plural(result.rows.length, 'tehing', 'tehingut')}
 						{/if}
 					</p>
 
 					<dl
 						class="grid grid-cols-2 gap-x-6 gap-y-4 rounded-control border border-border bg-stone-50 p-4 sm:grid-cols-4"
 					>
-						<Stat size="lg" label="Rows" value={formatNumber(result.rows.length)} />
+						<Stat size="lg" label="Read" value={formatNumber(result.rows.length)} />
 						<Stat
 							size="lg"
-							label="Quantity (tm)"
+							label="Kogus (tm)"
 							value={whole(totals.rounded.quantity)}
 							secondary="Merit: {formatDecimalString(totals.exact.quantity)}"
 						/>
 						<Stat
 							size="lg"
-							label="Total incl. VAT (€)"
+							label="Kokku koos KM-ga (€)"
 							value={whole(totals.rounded.total)}
 							secondary="Merit: {formatDecimalString(totals.exact.total)}"
 						/>
 						<Stat
 							size="lg"
-							label="VAT (€)"
+							label="Käibemaks (€)"
 							value={whole(totals.rounded.vat)}
 							secondary="Merit: {formatDecimalString(totals.exact.vat)}"
 						/>
@@ -296,7 +296,7 @@
 								{/each}
 							</ul>
 							{#snippet actions()}
-								<Button size="sm" icon={RefreshCw} onclick={onprepare}>Prepare again</Button>
+								<Button size="sm" icon={RefreshCw} onclick={onprepare}>Koosta uuesti</Button>
 							{/snippet}
 						</Callout>
 					{/if}
@@ -304,19 +304,19 @@
 					{#if result.rows.length}
 						<details class="group rounded-control border border-border">
 							<summary class="px-4 py-3 font-medium select-none">
-								Transactions in the file ({formatNumber(result.rows.length)})
+								Tehingud failis ({formatNumber(result.rows.length)})
 							</summary>
 							<div class="overflow-x-auto border-t border-border">
 								<table class="w-full min-w-[40rem] text-left text-sm">
 									<thead class="text-xs text-muted">
 										<tr class="border-b border-border">
-											<th scope="col" class="py-2 pr-3 pl-4 font-medium">Invoice</th>
-											<th scope="col" class="px-3 py-2 font-medium">Date</th>
-											<th scope="col" class="px-3 py-2 font-medium">Buyer</th>
-											<th scope="col" class="px-3 py-2 font-medium">Reg no</th>
+											<th scope="col" class="py-2 pr-3 pl-4 font-medium">Arve</th>
+											<th scope="col" class="px-3 py-2 font-medium">Kuupäev</th>
+											<th scope="col" class="px-3 py-2 font-medium">Ostja</th>
+											<th scope="col" class="px-3 py-2 font-medium">Registrikood</th>
 											<th scope="col" class="px-3 py-2 text-right font-medium">tm</th>
-											<th scope="col" class="px-3 py-2 text-right font-medium">Total €</th>
-											<th scope="col" class="py-2 pr-4 pl-3 text-right font-medium">VAT €</th>
+											<th scope="col" class="px-3 py-2 text-right font-medium">Kokku €</th>
+											<th scope="col" class="py-2 pr-4 pl-3 text-right font-medium">KM €</th>
 										</tr>
 									</thead>
 									<tbody>
@@ -353,15 +353,15 @@
 					{/if}
 
 					<details class="rounded-control border border-border">
-						<summary class="px-4 py-3 font-medium select-none">View XML</summary>
+						<summary class="px-4 py-3 font-medium select-none">Vaata XML-i</summary>
 						<div class="border-t border-border">
 							<div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
 								{#if tables}
 									<SegmentedControl
-										label="XML view"
+										label="XML-i vaade"
 										value={xmlView}
 										options={[
-											{ value: 'table', label: 'Table' },
+											{ value: 'table', label: 'Tabel' },
 											{ value: 'xml', label: 'XML' }
 										]}
 										onchange={(v) => (xmlView = v as 'table' | 'xml')}
@@ -373,7 +373,7 @@
 									onclick={() => copyXml(result.xml)}
 									class="ml-auto"
 								>
-									{copied ? 'Copied' : 'Copy XML'}
+									{copied ? 'Kopeeritud' : 'Kopeeri XML'}
 								</Button>
 							</div>
 							{#if view === 'table' && tables}
@@ -393,7 +393,7 @@
 												<span class="ml-1 font-normal text-muted">
 													{section.rows.length
 														? `(${formatNumber(section.rows.length)})`
-														: '(empty)'}
+														: '(tühi)'}
 												</span>
 											</p>
 											{#if section.rows.length}
@@ -433,9 +433,9 @@
 						</div>
 					</details>
 
-					<Callout title="Before you upload">
-						e-MTA may replace data you've already entered by hand for this quarter. Include all of
-						the quarter's sales in the file, and check the totals in e-MTA before submitting.
+					<Callout title="Enne üleslaadimist">
+						e-MTA võib asendada andmed, mille oled selle kvartali kohta juba käsitsi sisestanud.
+						Lisa faili kõik kvartali müügid ja kontrolli enne esitamist e-MTA-s kogusummasid.
 					</Callout>
 
 					<div class="flex flex-wrap gap-2">
@@ -446,10 +446,10 @@
 							class="max-w-full"
 						>
 							<span class="truncate">
-								{downloaded ? 'Downloaded' : `Download ${result.filename}`}
+								{downloaded ? 'Alla laaditud' : `Laadi alla ${result.filename}`}
 							</span>
 						</Button>
-						<Button icon={RefreshCw} onclick={onprepare}>Prepare again</Button>
+						<Button icon={RefreshCw} onclick={onprepare}>Koosta uuesti</Button>
 					</div>
 				</div>
 			{/if}

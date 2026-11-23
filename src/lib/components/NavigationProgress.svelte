@@ -21,6 +21,6 @@
 
 {#if visible}
 	<div class="fixed inset-x-0 top-0 z-50" transition:fade={{ duration: motion(150) }}>
-		<ProgressBar label="Loading page" class="bg-transparent" />
+		<ProgressBar label="Lehe laadimine" class="bg-transparent" />
 	</div>
 {/if}

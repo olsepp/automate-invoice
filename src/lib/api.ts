@@ -37,7 +37,7 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
 
 	if (!response.ok) {
 		const body = (await response.json().catch(() => null)) as { message?: string } | null;
-		const details = body?.message ?? `Request failed with status ${response.status}.`;
+		const details = body?.message ?? `Päring ebaõnnestus olekukoodiga ${response.status}.`;
 		throw new ApiError(friendlyError(response.status, details), response.status);
 	}
 	return (await response.json()) as T;

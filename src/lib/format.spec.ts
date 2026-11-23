@@ -51,8 +51,8 @@ describe('formatDecimalString', () => {
 
 describe('formatDate', () => {
 	it('formats Merit and ISO dates', () => {
-		expect(formatDate('2026-07-03T00:00:00')).toBe('3 Jul 2026');
-		expect(formatDate('2026-07-03')).toBe('3 Jul 2026');
+		expect(formatDate('2026-07-03T00:00:00')).toBe('03.07.2026');
+		expect(formatDate('2026-07-03')).toBe('03.07.2026');
 	});
 
 	it('returns unparseable input unchanged', () => {
@@ -61,20 +61,20 @@ describe('formatDate', () => {
 	});
 
 	it('can leave out the year', () => {
-		expect(formatDayMonth('2026-08-04T00:00:00')).toBe('4 Aug');
+		expect(formatDayMonth('2026-08-04T00:00:00')).toBe('04.08');
 	});
 });
 
 describe('formatDateRange', () => {
-	it('writes a shared year once', () => {
-		expect(formatDateRange('2026-07-03', '2026-08-15')).toBe('3 Jul – 15 Aug 2026');
+	it('writes both dates in full', () => {
+		expect(formatDateRange('2026-07-03', '2026-08-15')).toBe('03.07.2026 – 15.08.2026');
 	});
 
 	it('writes both years when they differ', () => {
-		expect(formatDateRange('2025-12-01', '2026-01-31')).toBe('1 Dec 2025 – 31 Jan 2026');
+		expect(formatDateRange('2025-12-01', '2026-01-31')).toBe('01.12.2025 – 31.01.2026');
 	});
 
 	it('writes a single day once', () => {
-		expect(formatDateRange('2026-07-03', '2026-07-03')).toBe('3 Jul 2026');
+		expect(formatDateRange('2026-07-03', '2026-07-03')).toBe('03.07.2026');
 	});
 });

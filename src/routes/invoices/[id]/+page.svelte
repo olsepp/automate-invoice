@@ -34,9 +34,9 @@
 		return isValidPeriod(period)
 			? {
 					href: resolve(`/${periodSearch(period)}`),
-					label: `${periodLabel(period.from, period.to)} invoices`
+					label: `${periodLabel(period.from, period.to)} arved`
 				}
-			: { href: resolve('/'), label: 'Invoices' };
+			: { href: resolve('/'), label: 'Arved' };
 	});
 
 	/** Coming from the list, going back in history keeps its scroll position and cached data. */
@@ -101,7 +101,7 @@
 </script>
 
 <svelte:head>
-	<title>Invoice {details.number ?? ''} · Sales invoice processor</title>
+	<title>Arve {details.number ?? ''} · Müügiarvete töötleja</title>
 </svelte:head>
 
 {#snippet rawTable(title: string, rows: Record<string, unknown>[], empty: string)}
@@ -149,14 +149,14 @@
 	<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
 		<div class="min-w-0">
 			<h1 class="text-2xl font-semibold tracking-tight">
-				Invoice {details.number ?? DASH}
+				Arve {details.number ?? DASH}
 			</h1>
 			<p class="mt-1 text-sm text-muted">
-				{details.customer ?? 'Unknown customer'}
+				{details.customer ?? 'Tundmatu klient'}
 				{#if details.regNo}
 					· <span class="tabular-nums">{details.regNo}</span>
 				{:else}
-					· <span class="text-amber-700">no registry code</span>
+					· <span class="text-amber-700">registrikood puudub</span>
 				{/if}
 			</p>
 		</div>
@@ -169,25 +169,25 @@
 	<Card>
 		<dl class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
 			<Stat
-				label="Date"
+				label="Kuupäev"
 				value={date(details.date)}
-				secondary={details.dueDate ? `Due ${formatDate(details.dueDate)}` : undefined}
+				secondary={details.dueDate ? `Tähtaeg ${formatDate(details.dueDate)}` : undefined}
 			/>
-			<Stat label="Net" value={money(details.net)} />
-			<Stat label="VAT" value={money(details.vat)} />
-			<Stat label="Total" value={money(details.total)} />
+			<Stat label="Summa km-ta" value={money(details.net)} />
+			<Stat label="Käibemaks" value={money(details.vat)} />
+			<Stat label="Kokku" value={money(details.total)} />
 		</dl>
 	</Card>
 
 	<!-- Export check -->
 	{#if data.skipReason}
-		<Callout tone="warning" title="Skipped in the e-MTA export">
+		<Callout tone="warning" title="Jäetakse e-MTA ekspordist välja">
 			<p>{data.skipReason}</p>
 		</Callout>
 	{:else if exportQuarter}
 		<p class="flex items-center gap-2 text-sm text-muted">
 			<CircleCheck size={16} class="shrink-0 text-success-700" />
-			Included in the {exportQuarter} e-MTA export.
+			Kaasatakse perioodi {exportQuarter} e-MTA eksporti.
 		</p>
 	{/if}
 
@@ -196,10 +196,10 @@
 		{#snippet header()}
 			<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<h2 class="text-lg font-semibold">
-					Lines <span class="font-normal text-muted tabular-nums">({lines.length})</span>
+					Read <span class="font-normal text-muted tabular-nums">({lines.length})</span>
 				</h2>
 				{#if lines.length && details.currency}
-					<p class="text-xs text-muted">Amounts in {details.currency}</p>
+					<p class="text-xs text-muted">Summad valuutas {details.currency}</p>
 				{/if}
 			</div>
 		{/snippet}
@@ -208,13 +208,13 @@
 				<table class="w-full min-w-[42rem] text-left text-sm">
 					<thead class="text-xs text-muted">
 						<tr>
-							<th scope="col" class="py-2.5 pr-4 pl-5 font-medium sm:pl-6">Item</th>
-							<th scope="col" class="px-4 py-2.5 font-medium">Description</th>
-							<th scope="col" class="px-4 py-2.5 text-right font-medium">Qty</th>
-							<th scope="col" class="px-4 py-2.5 font-medium">Unit</th>
-							<th scope="col" class="px-4 py-2.5 text-right font-medium">Price</th>
-							<th scope="col" class="px-4 py-2.5 text-right font-medium">VAT</th>
-							<th scope="col" class="py-2.5 pr-5 pl-4 text-right font-medium sm:pr-6">Total</th>
+							<th scope="col" class="py-2.5 pr-4 pl-5 font-medium sm:pl-6">Artikkel</th>
+							<th scope="col" class="px-4 py-2.5 font-medium">Kirjeldus</th>
+							<th scope="col" class="px-4 py-2.5 text-right font-medium">Kogus</th>
+							<th scope="col" class="px-4 py-2.5 font-medium">Ühik</th>
+							<th scope="col" class="px-4 py-2.5 text-right font-medium">Hind</th>
+							<th scope="col" class="px-4 py-2.5 text-right font-medium">KM</th>
+							<th scope="col" class="py-2.5 pr-5 pl-4 text-right font-medium sm:pr-6">Kokku</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -227,7 +227,7 @@
 								>
 									<div class="font-medium whitespace-nowrap">{line.code ?? DASH}</div>
 									{#if line.forest}
-										<Badge tone="accent" class="mt-1">Forest material</Badge>
+										<Badge tone="accent" class="mt-1">Metsamaterjal</Badge>
 									{/if}
 								</td>
 								<td class="min-w-40 px-4 py-3 align-top">{line.description ?? DASH}</td>
@@ -255,29 +255,29 @@
 				</table>
 			</div>
 		{:else}
-			<p class="px-5 py-6 text-sm text-muted sm:px-6">This invoice has no lines.</p>
+			<p class="px-5 py-6 text-sm text-muted sm:px-6">Arvel pole ridu.</p>
 		{/if}
 	</Card>
 
 	<!-- Payments -->
 	<Card padded={false}>
 		{#snippet header()}
-			<h2 class="text-lg font-semibold">Payments</h2>
+			<h2 class="text-lg font-semibold">Maksed</h2>
 		{/snippet}
 		{#if payments.length}
 			<div class="overflow-x-auto">
 				<table class="w-full text-left text-sm">
 					<thead class="text-xs text-muted">
 						<tr>
-							<th scope="col" class="py-2.5 pr-4 pl-5 font-medium sm:pl-6">Date</th>
+							<th scope="col" class="py-2.5 pr-4 pl-5 font-medium sm:pl-6">Kuupäev</th>
 							<th
 								scope="col"
 								class="py-2.5 pl-4 text-right font-medium {hasMethod ? 'pr-4' : 'pr-5 sm:pr-6'}"
 							>
-								Amount
+								Summa
 							</th>
 							{#if hasMethod}
-								<th scope="col" class="py-2.5 pr-5 pl-4 font-medium sm:pr-6">Method</th>
+								<th scope="col" class="py-2.5 pr-5 pl-4 font-medium sm:pr-6">Makseviis</th>
 							{/if}
 						</tr>
 					</thead>
@@ -303,7 +303,7 @@
 				</table>
 			</div>
 		{:else}
-			<p class="px-5 py-6 text-sm text-muted sm:px-6">No payments yet.</p>
+			<p class="px-5 py-6 text-sm text-muted sm:px-6">Makseid veel pole.</p>
 		{/if}
 	</Card>
 

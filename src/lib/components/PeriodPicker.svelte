@@ -36,9 +36,9 @@
 		quarters.map((q) => ({
 			value: String(q.quarter),
 			label: `Q${q.quarter}`,
-			suffix: q.state === 'current' ? 'in progress' : undefined,
+			suffix: q.state === 'current' ? 'käimas' : undefined,
 			disabled: q.state === 'future',
-			title: q.state === 'future' ? "This quarter hasn't started yet." : undefined
+			title: q.state === 'future' ? 'See kvartal pole veel alanud.' : undefined
 		}))
 	);
 	const selectedValue = $derived(
@@ -57,8 +57,8 @@
 	let draftTo = $derived(period.to);
 
 	const draftProblem = $derived.by(() => {
-		if (!isIsoDate(draftFrom) || !isIsoDate(draftTo)) return 'Enter both dates.';
-		if (draftFrom > draftTo) return 'The start date must be on or before the end date.';
+		if (!isIsoDate(draftFrom) || !isIsoDate(draftTo)) return 'Sisesta mõlemad kuupäevad.';
+		if (draftFrom > draftTo) return 'Alguskuupäev ei tohi olla hilisem kui lõppkuupäev.';
 		return null;
 	});
 	const draft = $derived({ from: draftFrom, to: draftTo });
@@ -84,7 +84,7 @@
 			<button
 				type="button"
 				class="flex size-8 items-center justify-center rounded-control text-muted hover:bg-stone-100 hover:text-ink"
-				aria-label="Previous year"
+				aria-label="Eelmine aasta"
 				onclick={() => shownYear--}
 			>
 				<ChevronLeft size={16} />
@@ -95,7 +95,7 @@
 			<button
 				type="button"
 				class="flex size-8 items-center justify-center rounded-control text-muted hover:bg-stone-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-				aria-label="Next year"
+				aria-label="Järgmine aasta"
 				disabled={shownYear >= currentYear}
 				onclick={() => shownYear++}
 			>
@@ -104,7 +104,7 @@
 		</div>
 
 		<SegmentedControl
-			label="Quarter of {shownYear}"
+			label="{shownYear}. aasta kvartal"
 			{options}
 			value={selectedValue}
 			onchange={pickQuarter}
@@ -113,7 +113,7 @@
 
 	<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 		<p class="text-ink">
-			<span class="sr-only">Selected period:</span>
+			<span class="sr-only">Valitud periood:</span>
 			{formatDateRange(period.from, period.to)}
 		</p>
 		<button
@@ -124,7 +124,7 @@
 			aria-disabled={isCustom || undefined}
 			onclick={toggleCustom}
 		>
-			Custom range
+			Kohandatud vahemik
 			<ChevronDown
 				size={16}
 				class="transition-transform motion-reduce:transition-none {customOpen ? 'rotate-180' : ''}"
@@ -142,23 +142,23 @@
 		>
 			<div class="flex flex-wrap items-end gap-3">
 				<label class="flex flex-col gap-1 text-xs font-medium text-muted">
-					From
+					Alates
 					<input type="date" class="control" bind:value={draftFrom} max={today} />
 				</label>
 				<label class="flex flex-col gap-1 text-xs font-medium text-muted">
-					To
+					Kuni
 					<input type="date" class="control" bind:value={draftTo} />
 				</label>
 				<Button type="submit" variant="primary" disabled={!!draftProblem || draftIsApplied}>
-					Apply
+					Rakenda
 				</Button>
 			</div>
 			{#if draftProblem}
 				<p class="text-xs text-muted">{draftProblem}</p>
 			{:else if isLongPeriod(draft)}
-				<p class="text-xs text-muted">Long ranges take longer to load from Merit.</p>
+				<p class="text-xs text-muted">Pikkade vahemike laadimine Meritist võtab kauem aega.</p>
 			{:else if draftIsApplied && isCustom}
-				<p class="text-xs text-muted">This range is shown below.</p>
+				<p class="text-xs text-muted">See vahemik on kuvatud allpool.</p>
 			{/if}
 		</form>
 	{/if}

@@ -16,12 +16,15 @@ export const GET: RequestHandler = async ({ url }) => {
 	const from = url.searchParams.get('from') ?? '';
 	const to = url.searchParams.get('to') ?? '';
 	if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) {
-		error(400, 'Query parameters "from" and "to" must be dates in YYYY-MM-DD format.');
+		error(400, 'Päringu parameetrid "from" ja "to" peavad olema kuupäevad kujul YYYY-MM-DD.');
 	}
 	const quarter = quarterOfRange(from, to);
-	if (!quarter) error(400, 'The date range must lie within one calendar quarter.');
+	if (!quarter) error(400, 'Kuupäevavahemik peab jääma ühe kalendrikvartali sisse.');
 	if (!DECLARANT_CODE) {
-		error(500, 'DECLARANT_CODE is not set. Add your registry code to .env and restart the app.');
+		error(
+			500,
+			'DECLARANT_CODE pole määratud. Lisa oma registrikood faili .env ja taaskäivita rakendus.'
+		);
 	}
 
 	try {
@@ -29,7 +32,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		const invoices = await getInvoices(list.map((invoice) => invoice.SIHId));
 		return json(buildExport(invoices, quarter, DECLARANT_CODE));
 	} catch (e) {
-		if (e instanceof MeritError) error(502, `Merit API error (${e.status}): ${e.message}`);
+		if (e instanceof MeritError) error(502, `Merit API viga (${e.status}): ${e.message}`);
 		throw e;
 	}
 };

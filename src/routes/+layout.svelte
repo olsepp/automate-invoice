@@ -30,19 +30,19 @@
 			class="flex items-center gap-2.5 rounded-control font-semibold tracking-tight"
 		>
 			<span class="size-4 rotate-45 rounded-[3px] bg-accent" aria-hidden="true"></span>
-			Sales invoice processor
+			Müügiarvete töötleja
 		</a>
 
 		{#if data.declarantCode}
 			<span class="hidden text-xs text-muted tabular-nums sm:inline">
-				Declarant {data.declarantCode}
+				Deklarant {data.declarantCode}
 			</span>
 		{:else}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve('/') -->
 			<a href={setupHref} class="rounded-full">
 				<Badge tone="warning">
 					<TriangleAlert size={12} />
-					Declarant code not set
+					Deklarandi kood puudub
 				</Badge>
 			</a>
 		{/if}

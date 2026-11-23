@@ -106,8 +106,8 @@ describe('exactQuarter and periodLabel', () => {
 
 	it('uses dates for anything else', () => {
 		expect(exactQuarter({ from: '2026-07-03', to: '2026-08-15' })).toBeNull();
-		expect(periodLabel('2026-07-03', '2026-08-15')).toBe('3 Jul – 15 Aug 2026');
-		expect(periodLabel('2026-01-01', '2026-06-30')).toBe('1 Jan – 30 Jun 2026');
+		expect(periodLabel('2026-07-03', '2026-08-15')).toBe('03.07.2026 – 15.08.2026');
+		expect(periodLabel('2026-01-01', '2026-06-30')).toBe('01.01.2026 – 30.06.2026');
 	});
 });
 

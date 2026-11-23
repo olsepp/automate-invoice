@@ -10,14 +10,14 @@ export const GET: RequestHandler = async ({ url }) => {
 	const from = url.searchParams.get('from') ?? '';
 	const to = url.searchParams.get('to') ?? '';
 	if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) {
-		error(400, 'Query parameters "from" and "to" must be dates in YYYY-MM-DD format.');
+		error(400, 'Päringu parameetrid "from" ja "to" peavad olema kuupäevad kujul YYYY-MM-DD.');
 	}
-	if (from > to) error(400, '"from" must not be after "to".');
+	if (from > to) error(400, '"from" ei tohi olla hilisem kui "to".');
 
 	try {
 		return json(await getInvoicesWithItem(FOREST_MATERIAL_ITEM, from, to));
 	} catch (e) {
-		if (e instanceof MeritError) error(502, `Merit API error (${e.status}): ${e.message}`);
+		if (e instanceof MeritError) error(502, `Merit API viga (${e.status}): ${e.message}`);
 		throw e;
 	}
 };

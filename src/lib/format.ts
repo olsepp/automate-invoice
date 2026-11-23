@@ -5,8 +5,8 @@
 
 /** Numbers and money: space thousands separator and comma decimals, as Estonian users expect. */
 export const NUMBER_LOCALE = 'et-EE';
-/** Dates: English month names, to match the English UI. */
-export const DATE_LOCALE = 'en-GB';
+/** Dates: Estonian numeric dates (03.07.2026), to match the Estonian UI. */
+export const DATE_LOCALE = 'et-EE';
 
 // Estonian CLDR data leaves 4-digit numbers ungrouped (1800,00); group them like the rest.
 const GROUPING = { useGrouping: 'always' } as const;
@@ -55,35 +55,33 @@ function parseDate(date: string): Date | null {
 }
 
 const dayMonthYear = new Intl.DateTimeFormat(DATE_LOCALE, {
-	day: 'numeric',
-	month: 'short',
+	day: '2-digit',
+	month: '2-digit',
 	year: 'numeric',
 	timeZone: 'UTC'
 });
 const dayMonth = new Intl.DateTimeFormat(DATE_LOCALE, {
-	day: 'numeric',
-	month: 'short',
+	day: '2-digit',
+	month: '2-digit',
 	timeZone: 'UTC'
 });
 
-/** `3 Jul 2026` for `2026-07-03` or `2026-07-03T00:00:00`. Unparseable input is returned as is. */
+/** `03.07.2026` for `2026-07-03` or `2026-07-03T00:00:00`. Unparseable input is returned as is. */
 export function formatDate(date: string): string {
 	const parsed = parseDate(date);
 	return parsed ? dayMonthYear.format(parsed) : date;
 }
 
-/** `3 Jul 2026` without the year: `3 Jul`. */
+/** `03.07.2026` without the year: `03.07`. */
 export function formatDayMonth(date: string): string {
 	const parsed = parseDate(date);
 	return parsed ? dayMonth.format(parsed) : date;
 }
 
 /**
- * `1 Jul – 30 Sept 2026`; the year is written once when both dates share it, and a single day
- * is written once: `3 Jul 2026`.
+ * `01.07.2026 – 30.09.2026`, with both dates in full; a single day is written once: `03.07.2026`.
  */
 export function formatDateRange(from: string, to: string): string {
 	if (from.slice(0, 10) === to.slice(0, 10)) return formatDate(from);
-	const sameYear = from.slice(0, 4) === to.slice(0, 4);
-	return `${sameYear ? formatDayMonth(from) : formatDate(from)} – ${formatDate(to)}`;
+	return `${formatDate(from)} – ${formatDate(to)}`;
 }

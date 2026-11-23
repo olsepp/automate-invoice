@@ -215,14 +215,14 @@ describe('buildExport', () => {
 
 		expect(result.rows).toEqual([]);
 		expect(result.skipped.map((s) => [s.invoiceNo, s.reason])).toEqual([
-			['A', 'Currency is USD; only EUR invoices can be exported.'],
-			['B', 'Customer has no registry code.'],
-			['C', 'Customer has no registry code.'],
-			['D', 'Customer has no name.'],
-			['E', 'A metsamat line is in "m3", not tm.'],
-			['F', 'Negative quantity or amount (credit note?). Credit notes are not exported.'],
-			['G', 'Invoice date 2026-04-01 is outside 2026 Q1.'],
-			['H', 'No metsamat line.']
+			['A', 'Valuuta on USD; eksportida saab ainult EUR-arveid.'],
+			['B', 'Kliendil puudub registrikood.'],
+			['C', 'Kliendil puudub registrikood.'],
+			['D', 'Kliendil puudub nimi.'],
+			['E', 'Rea metsamat ühik on "m3", mitte tm.'],
+			['F', 'Negatiivne kogus või summa (kreeditarve?). Kreeditarveid ei ekspordita.'],
+			['G', 'Arve kuupäev 01.04.2026 jääb väljapoole perioodi 2026 Q1.'],
+			['H', 'Puudub metsamat rida.']
 		]);
 	});
 
@@ -260,7 +260,7 @@ describe('buildExport', () => {
 	});
 
 	it('requires a declarant code', () => {
-		expect(() => buildExport([], Q1_2026, ' ')).toThrow('Declarant code is missing.');
+		expect(() => buildExport([], Q1_2026, ' ')).toThrow('Deklarandi kood puudub.');
 	});
 });
 
@@ -303,15 +303,15 @@ describe('listWarnings', () => {
 
 	it('flags a missing or blank registry code', () => {
 		expect(listWarnings({ CurrencyCode: 'EUR', CustomerRegNo: null })).toEqual([
-			'Customer has no registry code.'
+			'Kliendil puudub registrikood.'
 		]);
 		expect(listWarnings({ CurrencyCode: 'EUR', CustomerRegNo: '  ' })).toHaveLength(1);
 	});
 
 	it('flags other currencies, together with other problems', () => {
 		expect(listWarnings({ CurrencyCode: 'SEK', CustomerRegNo: '' })).toEqual([
-			'Currency is SEK; only EUR invoices can be exported.',
-			'Customer has no registry code.'
+			'Valuuta on SEK; eksportida saab ainult EUR-arveid.',
+			'Kliendil puudub registrikood.'
 		]);
 	});
 
@@ -335,22 +335,22 @@ describe('checkInvoice', () => {
 	it('uses the quarter of the invoice date when none is given', () => {
 		expect(checkInvoice(invoice({ DocumentDate: '2026-08-12T00:00:00' }))).toBeNull();
 		expect(checkInvoice(invoice({ DocumentDate: '2026-08-12T00:00:00' }), Q1_2026)).toBe(
-			'Invoice date 2026-08-12 is outside 2026 Q1.'
+			'Arve kuupäev 12.08.2026 jääb väljapoole perioodi 2026 Q1.'
 		);
 	});
 
 	it('gives the reason for invoices the export skips', () => {
 		expect(checkInvoice(invoice({ CurrencyCode: 'SEK' }))).toBe(
-			'Currency is SEK; only EUR invoices can be exported.'
+			'Valuuta on SEK; eksportida saab ainult EUR-arveid.'
 		);
-		expect(checkInvoice(invoice({ CustomerRegNo: null }))).toBe('Customer has no registry code.');
+		expect(checkInvoice(invoice({ CustomerRegNo: null }))).toBe('Kliendil puudub registrikood.');
 		expect(checkInvoice(invoice({}, [line({ UOMName: 'rm' })]))).toBe(
-			'A metsamat line is in "rm", not tm.'
+			'Rea metsamat ühik on "rm", mitte tm.'
 		);
 		expect(checkInvoice(invoice({}, [line({ ArticleCode: 'transport' })]))).toBe(
-			'No metsamat line.'
+			'Puudub metsamat rida.'
 		);
-		expect(checkInvoice(invoice({ DocumentDate: 'soon' }))).toBe('Invalid invoice date "soon".');
+		expect(checkInvoice(invoice({ DocumentDate: 'soon' }))).toBe('Vigane arve kuupäev "soon".');
 	});
 
 	it('agrees with buildExport', () => {

@@ -19,13 +19,13 @@
 <div class="space-y-2">
 	<dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
 		{#if summary}
-			<Stat label="Invoices" value={formatNumber(summary.count)} />
-			<Stat label="Net" value={formatMoney(summary.net)} />
-			<Stat label="VAT" value={formatMoney(summary.vat)} />
-			<Stat label="Total" value={formatMoney(summary.total)} />
-			<Stat label="Unpaid" value={formatNumber(summary.unpaid)} />
+			<Stat label="Arved" value={formatNumber(summary.count)} />
+			<Stat label="Summa km-ta" value={formatMoney(summary.net)} />
+			<Stat label="Käibemaks" value={formatMoney(summary.vat)} />
+			<Stat label="Kokku" value={formatMoney(summary.total)} />
+			<Stat label="Maksmata" value={formatNumber(summary.unpaid)} />
 		{:else}
-			{#each ['Invoices', 'Net', 'VAT', 'Total', 'Unpaid'] as label (label)}
+			{#each ['Arved', 'Summa km-ta', 'Käibemaks', 'Kokku', 'Maksmata'] as label (label)}
 				<div>
 					<dt class="text-xs tracking-wide text-muted uppercase">{label}</dt>
 					<dd class="mt-1 flex h-7 items-center"><Skeleton width="6rem" height="1.25rem" /></dd>
@@ -39,13 +39,12 @@
 			{#if summary.flagged}
 				<p class="flex items-center gap-1.5 text-amber-800">
 					<TriangleAlert size={14} class="shrink-0" />
-					{plural(summary.flagged, 'invoice', 'invoices')} may be skipped in the export
+					{plural(summary.flagged, 'arve', 'arvet')} võidakse ekspordist välja jätta
 				</p>
 			{/if}
 			{#if summary.otherCurrency}
 				<p class="text-muted">
-					+ {plural(summary.otherCurrency, 'invoice', 'invoices')} in other currencies, not included in
-					totals
+					+ {plural(summary.otherCurrency, 'arve', 'arvet')} muus valuutas, kogusummadesse arvestamata
 				</p>
 			{/if}
 		</div>

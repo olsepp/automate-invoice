@@ -93,8 +93,8 @@
 			<input
 				type="search"
 				class="control w-full pl-9 [&::-webkit-search-cancel-button]:hidden"
-				placeholder="Search customer or number"
-				aria-label="Search invoices by customer or number"
+				placeholder="Otsi klienti või numbrit"
+				aria-label="Otsi arveid kliendi või numbri järgi"
 				bind:value={query}
 				disabled={!invoices}
 			/>
@@ -102,7 +102,7 @@
 				<button
 					type="button"
 					class="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted hover:bg-stone-100 hover:text-ink"
-					aria-label="Clear search"
+					aria-label="Tühjenda otsing"
 					onclick={() => (query = '')}
 				>
 					<X size={14} />
@@ -111,7 +111,7 @@
 		</div>
 		{#if filtering && invoices}
 			<p class="text-xs text-muted tabular-nums" aria-live="polite">
-				Showing {formatNumber(rows.length)} of {formatNumber(invoices.length)}
+				Kuvatakse {formatNumber(rows.length)} / {formatNumber(invoices.length)}
 			</p>
 		{/if}
 	</div>
@@ -120,7 +120,7 @@
 		class="inline-flex items-center gap-1.5 rounded-control text-sm font-medium text-accent hover:underline"
 		onclick={scrollToHash}
 	>
-		Continue to export
+		Jätka ekspordiga
 		<ArrowDown size={16} />
 	</a>
 </div>
@@ -131,12 +131,12 @@
 			class="sticky top-0 z-20 bg-surface text-xs text-muted shadow-[inset_0_-1px_0_var(--color-border)]"
 		>
 			<tr>
-				{@render sortHeader('no', 'No')}
-				{@render sortHeader('date', 'Date')}
-				{@render sortHeader('customer', 'Customer')}
-				<th scope="col" class="hidden px-4 py-2.5 text-right font-medium md:table-cell">Net</th>
-				{@render sortHeader('total', 'Total', 'right')}
-				<th scope="col" class="px-4 py-2.5 pr-5 font-medium sm:pr-6">Status</th>
+				{@render sortHeader('no', 'Nr')}
+				{@render sortHeader('date', 'Kuupäev')}
+				{@render sortHeader('customer', 'Klient')}
+				<th scope="col" class="hidden px-4 py-2.5 text-right font-medium md:table-cell">Km-ta</th>
+				{@render sortHeader('total', 'Kokku', 'right')}
+				<th scope="col" class="px-4 py-2.5 pr-5 font-medium sm:pr-6">Staatus</th>
 			</tr>
 		</thead>
 		<tbody class="transition-opacity {stale ? 'opacity-50' : ''}">
@@ -161,7 +161,7 @@
 			{:else if rows.length === 0}
 				<tr>
 					<td colspan="6" class="px-6 py-10 text-center text-muted">
-						No invoices match “{query.trim()}”.
+						Otsingule „{query.trim()}“ ei vasta ühtegi arvet.
 					</td>
 				</tr>
 			{:else}
@@ -183,7 +183,7 @@
 									title={warnings.join(' ')}
 								>
 									<TriangleAlert size={14} />
-									<span class="sr-only">May be skipped in the export: {warnings.join(' ')}</span>
+									<span class="sr-only">Võidakse ekspordist välja jätta: {warnings.join(' ')}</span>
 								</span>
 							{/if}
 						</td>
@@ -195,7 +195,7 @@
 							{#if regNo}
 								<div class="text-xs text-muted tabular-nums">{regNo}</div>
 							{:else}
-								<div class="text-xs text-amber-700">no registry code</div>
+								<div class="text-xs text-amber-700">registrikood puudub</div>
 							{/if}
 						</td>
 						<td class="hidden px-4 py-3 text-right whitespace-nowrap tabular-nums md:table-cell">

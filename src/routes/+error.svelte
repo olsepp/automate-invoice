@@ -11,20 +11,16 @@
 	const raw = $derived(page.error?.message ?? '');
 
 	const title = $derived(
-		status === 404
-			? 'Not found'
-			: status === 502
-				? 'Merit is not responding'
-				: 'Something went wrong'
+		status === 404 ? 'Ei leitud' : status === 502 ? 'Merit ei vasta' : 'Midagi läks valesti'
 	);
 	const message = $derived.by(() => {
 		if (status === 404) {
 			return page.route.id === '/invoices/[id]'
-				? "This invoice doesn't exist or was deleted in Merit."
-				: "This page doesn't exist.";
+				? 'Seda arvet pole olemas või see on Meritis kustutatud.'
+				: 'Seda lehte pole olemas.';
 		}
 		if (status === 502) return friendlyError(502, raw).message;
-		return 'The app ran into an unexpected problem. Try again, or go back to the invoices.';
+		return 'Rakenduses tekkis ootamatu viga. Proovi uuesti või mine tagasi arvete juurde.';
 	});
 	/** 404 messages are ours and say nothing new; others may help when reporting a problem. */
 	const details = $derived(status !== 404 && raw ? raw : '');
@@ -40,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} · Sales invoice processor</title>
+	<title>{title} · Müügiarvete töötleja</title>
 </svelte:head>
 
 <div class="flex justify-center py-12">
@@ -51,14 +47,16 @@
 
 		{#if details}
 			<details class="mt-4 text-left">
-				<summary class="text-xs font-medium text-muted hover:text-ink">Technical details</summary>
+				<summary class="text-xs font-medium text-muted hover:text-ink">
+					Tehnilised üksikasjad
+				</summary>
 				<pre
 					class="mt-2 max-h-48 overflow-auto rounded-control bg-stone-50 p-3 font-mono text-xs break-all whitespace-pre-wrap text-muted">{details}</pre>
 			</details>
 		{/if}
 
 		<div class="mt-6">
-			<Button href={backHref} variant="primary" icon={ArrowLeft}>Back to invoices</Button>
+			<Button href={backHref} variant="primary" icon={ArrowLeft}>Tagasi arvete juurde</Button>
 		</div>
 	</Card>
 </div>

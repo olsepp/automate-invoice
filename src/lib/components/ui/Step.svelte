@@ -40,9 +40,9 @@
 		locked: 'border-border text-muted bg-surface'
 	};
 	const statusText: Record<StepStatus, string> = {
-		done: 'done',
-		current: 'current step',
-		locked: 'not available yet'
+		done: 'tehtud',
+		current: 'praegune samm',
+		locked: 'pole veel saadaval'
 	};
 </script>
 
@@ -60,7 +60,7 @@
 				</span>
 				<h2 id={titleId} class="text-lg font-semibold tracking-tight">
 					{title}
-					<span class="sr-only">(step {step}, {statusText[status]})</span>
+					<span class="sr-only">(samm {step}, {statusText[status]})</span>
 				</h2>
 				{#if subtitle}
 					<span class="truncate text-sm text-muted">{subtitle}</span>

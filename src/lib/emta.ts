@@ -5,6 +5,7 @@
  * are required by the schema and always written empty.
  * Schema: resources/emta/metsainfo_xml_andmetabeli_kirjeldus.xml
  */
+import { formatDate } from '#lib/format.ts';
 import { FOREST_MATERIAL_ITEM, type InvoiceDetails, type InvoiceListItem } from '#lib/invoice.ts';
 
 // ---------------------------------------------------------------------------------------------
@@ -56,7 +57,7 @@ const ONE = 10n ** BigInt(SCALE);
 
 /** Converts a number to fixed point (millionths). Merit values have far fewer decimals. */
 export function toDecimal(value: number): bigint {
-	if (!Number.isFinite(value)) throw new Error(`Not a finite number: ${value}`);
+	if (!Number.isFinite(value)) throw new Error(`Pole lõplik arv: ${value}`);
 	return BigInt(value.toFixed(SCALE).replace('.', ''));
 }
 
@@ -129,8 +130,8 @@ type Mapped = { row: ExportRow; sums: Sums } | { skipped: SkippedInvoice };
 
 // Skip reasons that the invoice list can already tell from list fields. The export and the list
 // share the wording, so the early hints and the export result never disagree.
-const currencyReason = (code: string) => `Currency is ${code}; only EUR invoices can be exported.`;
-const NO_REGISTRY_CODE = 'Customer has no registry code.';
+const currencyReason = (code: string) => `Valuuta on ${code}; eksportida saab ainult EUR-arveid.`;
+const NO_REGISTRY_CODE = 'Kliendil puudub registrikood.';
 const registryCode = (regNo: string | null) => (regNo ?? '').replace(/\s+/g, '');
 
 /**
@@ -160,10 +161,10 @@ function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
 	if (header.CurrencyCode !== 'EUR') return skip(currencyReason(header.CurrencyCode));
 
 	const lines = (invoice.Lines ?? []).filter((line) => line.ArticleCode === FOREST_MATERIAL_ITEM);
-	if (lines.length === 0) return skip(`No ${FOREST_MATERIAL_ITEM} line.`);
+	if (lines.length === 0) return skip(`Puudub ${FOREST_MATERIAL_ITEM} rida.`);
 	const otherUnit = lines.find((line) => line.UOMName?.trim().toLowerCase() !== 'tm');
 	if (otherUnit) {
-		return skip(`A ${FOREST_MATERIAL_ITEM} line is in "${otherUnit.UOMName ?? ''}", not tm.`);
+		return skip(`Rea ${FOREST_MATERIAL_ITEM} ühik on "${otherUnit.UOMName ?? ''}", mitte tm.`);
 	}
 
 	const sums: Sums = { quantity: 0n, total: 0n, vat: 0n };
@@ -173,34 +174,36 @@ function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
 		sums.vat += toDecimal(line.VatAmount);
 	}
 	if (sums.quantity < 0n || sums.total < 0n || sums.vat < 0n) {
-		return skip('Negative quantity or amount (credit note?). Credit notes are not exported.');
+		return skip('Negatiivne kogus või summa (kreeditarve?). Kreeditarveid ei ekspordita.');
 	}
 
 	const buyerCode = registryCode(header.CustomerRegNo);
 	if (!buyerCode) return skip(NO_REGISTRY_CODE);
-	if (buyerCode.length > 50) return skip('Customer registry code is longer than 50 characters.');
+	if (buyerCode.length > 50) return skip('Kliendi registrikood on pikem kui 50 märki.');
 
 	const buyerName = header.CustomerName?.trim() ?? '';
-	if (!buyerName) return skip('Customer has no name.');
-	if (buyerName.length > 200) return skip('Customer name is longer than 200 characters.');
+	if (!buyerName) return skip('Kliendil puudub nimi.');
+	if (buyerName.length > 200) return skip('Kliendi nimi on pikem kui 200 märki.');
 
 	const documentNo = header.InvoiceNo?.trim() ?? '';
-	if (!documentNo) return skip('Invoice has no number.');
-	if (documentNo.length > 50) return skip('Invoice number is longer than 50 characters.');
+	if (!documentNo) return skip('Arvel puudub number.');
+	if (documentNo.length > 50) return skip('Arve number on pikem kui 50 märki.');
 
 	const date = header.DocumentDate?.slice(0, 10) ?? '';
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
-		return skip(`Invalid invoice date "${header.DocumentDate}".`);
+		return skip(`Vigane arve kuupäev "${header.DocumentDate}".`);
 	const dateQuarter = quarterOf(date);
 	if (dateQuarter.year !== quarter.year || dateQuarter.quarter !== quarter.quarter) {
-		return skip(`Invoice date ${date} is outside ${quarter.year} Q${quarter.quarter}.`);
+		return skip(
+			`Arve kuupäev ${formatDate(date)} jääb väljapoole perioodi ${quarter.year} Q${quarter.quarter}.`
+		);
 	}
 
 	const quantity = roundHalfUp(sums.quantity);
 	const total = roundHalfUp(sums.total);
 	const vat = roundHalfUp(sums.vat);
 	if (quantity > MAX_WHOLE || total > MAX_WHOLE || vat > MAX_WHOLE) {
-		return skip('Quantity or amount has more than 8 digits.');
+		return skip('Kogus või summa on pikem kui 8 numbrit.');
 	}
 
 	return {
@@ -318,7 +321,7 @@ export function buildExport(
 	declarantCode: string
 ): EmtaExport {
 	const code = declarantCode.replace(/\s+/g, '');
-	if (!code) throw new Error('Declarant code is missing.');
+	if (!code) throw new Error('Deklarandi kood puudub.');
 
 	const mapped = invoices.map((invoice) => mapInvoice(invoice, quarter));
 	const exported = mapped

@@ -119,9 +119,9 @@
 	const summary = $derived(invoices ? summarizeInvoices(invoices) : null);
 	const listStatus = $derived(
 		loading
-			? `Loading invoices for ${label}…`
+			? `Laen perioodi ${label} arveid…`
 			: invoices
-				? `Loaded ${invoices.length} invoices`
+				? `Arveid laaditud: ${invoices.length}`
 				: ''
 	);
 
@@ -163,20 +163,20 @@
 </script>
 
 <svelte:head>
-	<title>Sales invoice processor</title>
+	<title>Müügiarvete töötleja</title>
 </svelte:head>
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">Forest material sales</h1>
-		<p class="mt-1 text-muted">Sales invoices in Merit with a metsamat line, exported for e-MTA.</p>
+		<h1 class="text-2xl font-semibold tracking-tight">Metsamaterjali müük</h1>
+		<p class="mt-1 text-muted">Meriti müügiarved, millel on metsamat rida, e-MTA-le esitamiseks.</p>
 	</div>
 
 	<Step
 		id="period"
 		tabindex={-1}
 		step={1}
-		title="Period"
+		title="Periood"
 		status="done"
 		class="scroll-mt-6 focus:outline-none"
 	>
@@ -185,20 +185,20 @@
 
 	<Step
 		step={2}
-		title="Invoices"
+		title="Arved"
 		subtitle={label}
 		status={invoices && !listError ? 'done' : 'current'}
 		padded={false}
 	>
 		{#snippet aside()}
 			<Button variant="ghost" size="sm" icon={RefreshCw} {loading} onclick={refresh}>
-				Refresh
+				Värskenda
 			</Button>
 		{/snippet}
 
 		{#if loading && invoices}
 			<div class="absolute inset-x-0 top-0 z-30" transition:fade={{ duration: motion(150) }}>
-				<ProgressBar label="Reloading invoices" />
+				<ProgressBar label="Arvete uuesti laadimine" />
 			</div>
 		{/if}
 		<p class="sr-only" role="status">{listStatus}</p>
@@ -207,12 +207,12 @@
 			<div class="px-5 pt-5 sm:px-6" transition:slide={{ duration: motion(200) }}>
 				<Callout
 					tone="danger"
-					title="Couldn't load invoices from Merit."
+					title="Arvete laadimine Meritist ebaõnnestus."
 					details={listError.details}
 				>
 					{listError.message}
 					{#snippet actions()}
-						<Button size="sm" icon={RefreshCw} onclick={refresh}>Try again</Button>
+						<Button size="sm" icon={RefreshCw} onclick={refresh}>Proovi uuesti</Button>
 					{/snippet}
 				</Callout>
 			</div>
@@ -225,9 +225,9 @@
 			{#if invoices && invoices.length === 0}
 				<div class="flex flex-col items-center gap-2 border-t border-border px-6 py-12 text-center">
 					<Inbox size={24} class="text-stone-400" />
-					<p class="font-medium">No forest material invoices in {label}.</p>
+					<p class="font-medium">Perioodil {label} pole metsamaterjali arveid.</p>
 					<p class="text-muted">
-						Only invoices with a line for item <code>metsamat</code> are listed.
+						Loetelus on ainult arved, millel on rida artikliga <code>metsamat</code>.
 					</p>
 				</div>
 			{:else}
