@@ -1,11 +1,12 @@
 import { error } from '@sveltejs/kit';
 import { checkInvoice } from '#lib/emta.ts';
+import { parseItem } from '#lib/item.ts';
 import { getInvoice, MeritError } from '#lib/server/merit.ts';
 import type { PageServerLoad } from './$types';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
 	if (!GUID.test(params.id)) error(404, 'Arvet ei leitud.');
 
 	let invoice;
@@ -19,6 +20,8 @@ export const load: PageServerLoad = async ({ params }) => {
 		throw e;
 	}
 
+	// The list's item comes along in the URL, so the check and highlight match the list.
+	const item = parseItem(url);
 	// Checked against the quarter of the invoice date: the quarter it would be exported in.
-	return { invoice, skipReason: checkInvoice(invoice) };
+	return { invoice, item, skipReason: checkInvoice(invoice, undefined, item) };
 };

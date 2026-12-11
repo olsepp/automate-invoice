@@ -4,6 +4,7 @@
  */
 import { quarterOf, quarterOfRange, quarterRange, type Quarter } from '#lib/emta.ts';
 import { formatDateRange } from '#lib/format.ts';
+import { DEFAULT_ITEM } from '#lib/item.ts';
 
 export interface Period {
 	/** YYYY-MM-DD, inclusive */
@@ -69,9 +70,14 @@ export function parsePeriod(
 	return { period: defaultPeriod(today), valid: false };
 }
 
-/** The query string for a period: `?from=2026-07-01&to=2026-09-30`. */
-export function periodSearch({ from, to }: Period): `?${string}` {
-	return `?${new URLSearchParams({ from, to })}`;
+/**
+ * The query string for a period and item: `?from=2026-07-01&to=2026-09-30`, plus `&item=…`
+ * when the item is not the default one.
+ */
+export function periodSearch({ from, to }: Period, item = DEFAULT_ITEM): `?${string}` {
+	const params = new URLSearchParams({ from, to });
+	if (item !== DEFAULT_ITEM) params.set('item', item);
+	return `?${params}`;
 }
 
 /** A string that identifies a period, e.g. for caching: `2026-07-01|2026-09-30`. */

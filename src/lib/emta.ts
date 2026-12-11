@@ -147,7 +147,7 @@ export function listWarnings(
 	return warnings;
 }
 
-function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
+function mapInvoice(invoice: InvoiceDetails, quarter: Quarter, itemCode: string): Mapped {
 	const header = invoice.Header;
 	const skip = (reason: string): Mapped => ({
 		skipped: {
@@ -160,11 +160,11 @@ function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
 
 	if (header.CurrencyCode !== 'EUR') return skip(currencyReason(header.CurrencyCode));
 
-	const lines = (invoice.Lines ?? []).filter((line) => line.ArticleCode === FOREST_MATERIAL_ITEM);
-	if (lines.length === 0) return skip(`Puudub ${FOREST_MATERIAL_ITEM} rida.`);
+	const lines = (invoice.Lines ?? []).filter((line) => line.ArticleCode === itemCode);
+	if (lines.length === 0) return skip(`Puudub ${itemCode} rida.`);
 	const otherUnit = lines.find((line) => line.UOMName?.trim().toLowerCase() !== 'tm');
 	if (otherUnit) {
-		return skip(`Rea ${FOREST_MATERIAL_ITEM} ühik on "${otherUnit.UOMName ?? ''}", mitte tm.`);
+		return skip(`Rea ${itemCode} ühik on "${otherUnit.UOMName ?? ''}", mitte tm.`);
 	}
 
 	const sums: Sums = { quantity: 0n, total: 0n, vat: 0n };
@@ -230,10 +230,19 @@ function mapInvoice(invoice: InvoiceDetails, quarter: Quarter): Mapped {
 /**
  * Why the export would skip this invoice, or null if it would be exported. Without `quarter`,
  * the quarter of the invoice date is used, so only problems with the invoice itself show up.
+ * `itemCode` is the item whose lines are exported.
  */
-export function checkInvoice(details: InvoiceDetails, quarter?: Quarter): string | null {
+export function checkInvoice(
+	details: InvoiceDetails,
+	quarter?: Quarter,
+	itemCode = FOREST_MATERIAL_ITEM
+): string | null {
 	// An unparseable date gives a meaningless quarter, but mapInvoice rejects the date first.
-	const result = mapInvoice(details, quarter ?? quarterOf(details.Header.DocumentDate ?? ''));
+	const result = mapInvoice(
+		details,
+		quarter ?? quarterOf(details.Header.DocumentDate ?? ''),
+		itemCode
+	);
 	return 'skipped' in result ? result.skipped.reason : null;
 }
 
@@ -314,16 +323,19 @@ export interface EmtaExport extends Quarter {
 	};
 }
 
-/** Builds the MMM notice for one quarter from invoice details. */
+/**
+ * Builds the MMM notice for one quarter from invoice details, from the lines of `itemCode`.
+ */
 export function buildExport(
 	invoices: InvoiceDetails[],
 	quarter: Quarter,
-	declarantCode: string
+	declarantCode: string,
+	itemCode = FOREST_MATERIAL_ITEM
 ): EmtaExport {
 	const code = declarantCode.replace(/\s+/g, '');
 	if (!code) throw new Error('Deklarandi kood puudub.');
 
-	const mapped = invoices.map((invoice) => mapInvoice(invoice, quarter));
+	const mapped = invoices.map((invoice) => mapInvoice(invoice, quarter, itemCode));
 	const exported = mapped
 		.filter((m) => 'row' in m)
 		.sort(

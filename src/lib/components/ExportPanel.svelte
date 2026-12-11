@@ -31,6 +31,8 @@
 
 	type Props = {
 		period: Period;
+		/** The list's item code, passed on to the details links. */
+		item: string;
 		/** YYYY-MM-DD */
 		today: string;
 		/** Our registry code; without it the export can't be made. */
@@ -42,8 +44,16 @@
 		onperiodchange: (period: Period) => void;
 	};
 
-	let { period, today, declarantCode, invoiceCount, progress, onprepare, onperiodchange }: Props =
-		$props();
+	let {
+		period,
+		item,
+		today,
+		declarantCode,
+		invoiceCount,
+		progress,
+		onprepare,
+		onperiodchange
+	}: Props = $props();
 
 	const quarter = $derived(quarterOfRange(period.from, period.to));
 	const touched = $derived(quarter ? [] : quartersTouched(period));
@@ -103,7 +113,8 @@
 		flash((v) => (downloaded = v));
 	}
 
-	const detailsHref = (id: string) => resolve(`/invoices/[id]${periodSearch(period)}`, { id });
+	const detailsHref = (id: string) =>
+		resolve(`/invoices/[id]${periodSearch(period, item)}`, { id });
 
 	/** The XML file as tables: top-level values, and one table per section (MMM, MMO, …). */
 	interface XmlTables {

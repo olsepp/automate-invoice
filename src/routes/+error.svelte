@@ -5,6 +5,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import { friendlyError } from '#lib/errors.ts';
+	import { parseItem } from '#lib/item.ts';
 	import { isValidPeriod, periodSearch } from '#lib/period.ts';
 
 	const status = $derived(page.status);
@@ -25,13 +26,15 @@
 	/** 404 messages are ours and say nothing new; others may help when reporting a problem. */
 	const details = $derived(status !== 404 && raw ? raw : '');
 
-	/** Details pages carry the list's period in their URL; go back to the same period. */
+	/** Details pages carry the list's period and item in their URL; go back to the same list. */
 	const backHref = $derived.by(() => {
 		const period = {
 			from: page.url.searchParams.get('from') ?? '',
 			to: page.url.searchParams.get('to') ?? ''
 		};
-		return isValidPeriod(period) ? `${resolve('/')}${periodSearch(period)}` : resolve('/');
+		return isValidPeriod(period)
+			? `${resolve('/')}${periodSearch(period, parseItem(page.url))}`
+			: resolve('/');
 	});
 </script>
 

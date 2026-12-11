@@ -69,7 +69,7 @@ export interface DetailsLine {
 	vat: number | null;
 	/** Including VAT. */
 	total: number | null;
-	/** A metsamat line, i.e. one the export uses. */
+	/** A line of the selected item (metsamat by default), i.e. one the export uses. */
 	forest: boolean;
 }
 
@@ -78,7 +78,7 @@ const records = (rows: unknown): Record<string, unknown>[] =>
 		? rows.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object')
 		: [];
 
-export function readLines(lines: unknown): DetailsLine[] {
+export function readLines(lines: unknown, itemCode = FOREST_MATERIAL_ITEM): DetailsLine[] {
 	return records(lines).map((line) => ({
 		code: toText(line.ArticleCode),
 		description: toText(line.Description),
@@ -89,7 +89,7 @@ export function readLines(lines: unknown): DetailsLine[] {
 		vat: toNumber(line.VatAmount),
 		total: toNumber(line.AmountInclVat),
 		// The same test as the export, so the highlight matches what gets exported.
-		forest: line.ArticleCode === FOREST_MATERIAL_ITEM
+		forest: line.ArticleCode === itemCode
 	}));
 }
 

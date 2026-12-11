@@ -1,20 +1,24 @@
 import { error, json } from '@sveltejs/kit';
 import { DECLARANT_CODE } from '$app/env/private';
 import { buildExport, quarterOfRange } from '#lib/emta.ts';
-import { FOREST_MATERIAL_ITEM } from '#lib/invoice.ts';
+import { DEFAULT_ITEM, normalizeItemCode } from '#lib/item.ts';
 import { getInvoices, getInvoicesWithItem, MeritError } from '#lib/server/merit.ts';
 import type { RequestHandler } from './$types';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * GET /api/export/emta?from=YYYY-MM-DD&to=YYYY-MM-DD → the e-MTA forest transactions notice
- * (MMM section) for the metsamat invoices in that range, plus a summary and the skipped invoices.
+ * GET /api/export/emta?from=YYYY-MM-DD&to=YYYY-MM-DD[&item=CODE] → the e-MTA forest transactions
+ * notice (MMM section) from the item's lines (metsamat by default) in that range, plus a summary
+ * and the skipped invoices.
  * The range must lie within one calendar quarter, because one file covers one quarter.
  */
 export const GET: RequestHandler = async ({ url }) => {
 	const from = url.searchParams.get('from') ?? '';
 	const to = url.searchParams.get('to') ?? '';
+	const rawItem = url.searchParams.get('item');
+	const item = rawItem === null ? DEFAULT_ITEM : normalizeItemCode(rawItem);
+	if (!item) error(400, 'Päringu parameeter "item" peab olema artikli kood.');
 	if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) {
 		error(400, 'Päringu parameetrid "from" ja "to" peavad olema kuupäevad kujul YYYY-MM-DD.');
 	}
@@ -28,9 +32,9 @@ export const GET: RequestHandler = async ({ url }) => {
 	}
 
 	try {
-		const list = await getInvoicesWithItem(FOREST_MATERIAL_ITEM, from, to);
+		const list = await getInvoicesWithItem(item, from, to);
 		const invoices = await getInvoices(list.map((invoice) => invoice.SIHId));
-		return json(buildExport(invoices, quarter, DECLARANT_CODE));
+		return json(buildExport(invoices, quarter, DECLARANT_CODE, item));
 	} catch (e) {
 		if (e instanceof MeritError) error(502, `Merit API viga (${e.status}): ${e.message}`);
 		throw e;

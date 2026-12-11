@@ -93,6 +93,12 @@ describe('periodSearch', () => {
 		expect(periodSearch(period)).toBe('?from=2026-04-01&to=2026-05-15');
 		expect(parsePeriod(url(periodSearch(period)), TODAY).period).toEqual(period);
 	});
+
+	it('adds the item only when it is not the default', () => {
+		const period = { from: '2026-04-01', to: '2026-06-30' };
+		expect(periodSearch(period, 'metsamat')).toBe('?from=2026-04-01&to=2026-06-30');
+		expect(periodSearch(period, 'palk ä')).toBe('?from=2026-04-01&to=2026-06-30&item=palk+%C3%A4');
+	});
 });
 
 describe('exactQuarter and periodLabel', () => {

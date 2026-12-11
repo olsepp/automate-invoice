@@ -262,6 +262,26 @@ describe('buildExport', () => {
 	it('requires a declarant code', () => {
 		expect(() => buildExport([], Q1_2026, ' ')).toThrow('Deklarandi kood puudub.');
 	});
+
+	it('exports the lines of the chosen item', () => {
+		const result = buildExport(
+			[
+				invoice({}, [
+					line({ ArticleCode: 'palk', Quantity: 7, AmountInclVat: 620, VatAmount: 120 }),
+					line({ Quantity: 99 })
+				])
+			],
+			Q1_2026,
+			DECLARANT,
+			'palk'
+		);
+		expect(result.rows.map((r) => [r.quantity, r.total, r.vat])).toEqual([[7, 620, 120]]);
+	});
+
+	it('skips invoices without a line for the chosen item', () => {
+		const result = buildExport([invoice()], Q1_2026, DECLARANT, 'palk');
+		expect(result.skipped.map((s) => s.reason)).toEqual(['Puudub palk rida.']);
+	});
 });
 
 describe('XSD validation', () => {

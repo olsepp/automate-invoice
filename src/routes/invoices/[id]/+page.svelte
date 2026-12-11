@@ -19,12 +19,12 @@
 	const today = isoDate();
 
 	const details = $derived(readHeader(data.invoice.Header));
-	const lines = $derived(readLines(data.invoice.Lines));
+	const lines = $derived(readLines(data.invoice.Lines, data.item));
 	const payments = $derived(readPayments(data.invoice.Payments));
 	const hasMethod = $derived(payments.some((payment) => payment.method));
 
 	// ---------------------------------------------------------------------------------------------
-	// Back link: to the list's period, which list links pass in the URL.
+	// Back link: to the list's period and item, which list links pass in the URL.
 
 	const back = $derived.by(() => {
 		const period = {
@@ -33,7 +33,7 @@
 		};
 		return isValidPeriod(period)
 			? {
-					href: resolve(`/${periodSearch(period)}`),
+					href: resolve(`/${periodSearch(period, data.item)}`),
 					label: `${periodLabel(period.from, period.to)} arved`
 				}
 			: { href: resolve('/'), label: 'Arved' };

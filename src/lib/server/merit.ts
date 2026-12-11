@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { API_ID, API_KEY } from '$app/env/private';
 import type { InvoiceDetails, InvoiceListItem } from '#lib/invoice.ts';
+import { readItems, type Item } from '#lib/item.ts';
 
 const BASE_URL = 'https://aktiva.merit.ee/api';
 
@@ -166,4 +167,12 @@ export async function getInvoices(ids: string[]): Promise<InvoiceDetails[]> {
 	};
 	await Promise.all(Array.from({ length: Math.min(DETAILS_CONCURRENCY, ids.length) }, worker));
 	return results;
+}
+
+/**
+ * Lists the items (artiklid) the company has defined in Merit ("Items list", v1 getitems).
+ * Every filter (Id, Code, Description, …) is optional; sending none returns all items.
+ */
+export async function getItems(): Promise<Item[]> {
+	return readItems(await meritRequest<unknown>('/v1/getitems', {}));
 }

@@ -9,6 +9,7 @@
 	import ExportPanel from '#lib/components/ExportPanel.svelte';
 	import InvoiceSummary from '#lib/components/InvoiceSummary.svelte';
 	import InvoiceTable from '#lib/components/InvoiceTable.svelte';
+	import ItemPicker from '#lib/components/ItemPicker.svelte';
 	import PeriodPicker from '#lib/components/PeriodPicker.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Callout from '#lib/components/ui/Callout.svelte';
@@ -20,6 +21,7 @@
 	import type { InvoiceListItem } from '#lib/invoice.ts';
 	import { clearCachedInvoices, getCachedInvoices, setCachedInvoices } from '#lib/invoice-cache.ts';
 	import { summarizeInvoices } from '#lib/invoice-list.ts';
+	import { DEFAULT_ITEM, parseItem } from '#lib/item.ts';
 	import { motion } from '#lib/motion.ts';
 	import {
 		isoDate,
@@ -37,25 +39,35 @@
 	const today = isoDate();
 
 	// ------------------------------------------------------------------------------------------
-	// Period: lives in the URL, defaults to the last completed quarter.
+	// Period and item: live in the URL, default to the last completed quarter and metsamat.
 
 	const parsed = $derived(parsePeriod(page.url, today));
 	const period = $derived(parsed.period);
-	/** Changes only when the dates do (page.url also changes on hash links). */
-	const key = $derived(periodKey(period));
+	const item = $derived(parseItem(page.url));
+	/** Changes only when the dates or item do (page.url also changes on hash links). */
+	const key = $derived(`${periodKey(period)}|${item}`);
 	const label = $derived(periodLabel(period.from, period.to));
 
 	// Invalid or reversed params: show the default and correct the URL.
 	$effect(() => {
 		if (!parsed.valid && (page.url.searchParams.has('from') || page.url.searchParams.has('to'))) {
-			void goto(resolve(`/${periodSearch(parsed.period)}`), { replace: true, reset: false });
+			void goto(resolve(`/${periodSearch(parsed.period, item)}`), { replace: true, reset: false });
 		}
 	});
 
 	function changePeriod(next: Period) {
 		if (samePeriod(next, period)) return;
-		void goto(resolve(`/${periodSearch(next)}`), { reset: false });
+		void goto(resolve(`/${periodSearch(next, item)}`), { reset: false });
 	}
+
+	function changeItem(next: string) {
+		if (next === item) return;
+		void goto(resolve(`/${periodSearch(period, next)}`), { reset: false });
+	}
+
+	/** Query string for the API routes; `item` only when it is not the default. */
+	const apiSearch = (target: Period, code: string) =>
+		new URLSearchParams({ ...target, ...(code === DEFAULT_ITEM ? {} : { item: code }) });
 
 	// ------------------------------------------------------------------------------------------
 	// Invoice list: cached per period, and a newer period aborts an older request.
@@ -67,11 +79,11 @@
 	let listError = $state<FriendlyError | null>(null);
 	let controller: AbortController | null = null;
 
-	async function load(target: Period, { force = false } = {}) {
+	async function load(target: Period, code: string, { force = false } = {}) {
 		controller?.abort();
 		controller = null;
 
-		const cached = force ? null : getCachedInvoices(target);
+		const cached = force ? null : getCachedInvoices(target, code);
 		invoices = cached?.invoices ?? (force ? invoices : null);
 		listError = null;
 		if (cached?.fresh) {
@@ -84,11 +96,11 @@
 		loading = true;
 		try {
 			const list = await getJson<InvoiceListItem[]>(
-				`/api/invoices?${new URLSearchParams({ ...target })}`,
+				`/api/invoices?${apiSearch(target, code)}`,
 				request.signal
 			);
 			if (request.signal.aborted) return;
-			setCachedInvoices(target, list);
+			setCachedInvoices(target, code, list);
 			invoices = list;
 		} catch (error) {
 			if (isAbortError(error) || request.signal.aborted) return;
@@ -102,16 +114,16 @@
 	}
 
 	function refresh() {
-		clearCachedInvoices(period);
-		void load(period, { force: true });
+		clearCachedInvoices(period, item);
+		void load(period, item, { force: true });
 	}
 
-	// Load whenever the period changes (also on first visit, with no click).
+	// Load whenever the period or item changes (also on first visit, with no click).
 	$effect(() => {
 		void key;
 		untrack(() => {
 			resetExport();
-			void load(period);
+			void load(period, item);
 		});
 		return () => controller?.abort();
 	});
@@ -140,19 +152,20 @@
 	async function prepareExport() {
 		resetExport();
 		const target = period;
+		const code = item;
 		const request = new AbortController();
 		exportController = request;
 		exportState = { status: 'preparing' };
 		try {
 			const result = await getJson<EmtaExport>(
-				`/api/export/emta?${new URLSearchParams({ ...target })}`,
+				`/api/export/emta?${apiSearch(target, code)}`,
 				request.signal
 			);
 			if (request.signal.aborted) return;
 			exportState = { status: 'done', result };
 			// The export read the invoices just now; reload the list so both show the same data.
-			clearCachedInvoices(target);
-			void load(target, { force: true });
+			clearCachedInvoices(target, code);
+			void load(target, code, { force: true });
 		} catch (error) {
 			if (isAbortError(error) || request.signal.aborted) return;
 			exportState = { status: 'error', error: toFriendlyError(error) };
@@ -169,18 +182,25 @@
 <div class="space-y-6">
 	<div>
 		<h1 class="text-2xl font-semibold tracking-tight">Metsamaterjali müük</h1>
-		<p class="mt-1 text-muted">Meriti müügiarved, millel on metsamat rida, e-MTA-le esitamiseks.</p>
+		<p class="mt-1 text-muted">
+			Meriti müügiarved, millel on valitud artikli rida, e-MTA-le esitamiseks.
+		</p>
 	</div>
 
 	<Step
 		id="period"
 		tabindex={-1}
 		step={1}
-		title="Periood"
+		title="Periood ja artikkel"
 		status="done"
 		class="scroll-mt-6 focus:outline-none"
 	>
-		<PeriodPicker {period} {today} onchange={changePeriod} />
+		<div class="space-y-5">
+			<PeriodPicker {period} {today} onchange={changePeriod} />
+			<div class="border-t border-border pt-4">
+				<ItemPicker value={item} onchange={changeItem} />
+			</div>
+		</div>
 	</Step>
 
 	<Step
@@ -225,19 +245,20 @@
 			{#if invoices && invoices.length === 0}
 				<div class="flex flex-col items-center gap-2 border-t border-border px-6 py-12 text-center">
 					<Inbox size={24} class="text-stone-400" />
-					<p class="font-medium">Perioodil {label} pole metsamaterjali arveid.</p>
+					<p class="font-medium">Perioodil {label} pole artikli {item} arveid.</p>
 					<p class="text-muted">
-						Loetelus on ainult arved, millel on rida artikliga <code>metsamat</code>.
+						Loetelus on ainult arved, millel on rida artikliga <code>{item}</code>.
 					</p>
 				</div>
 			{:else}
-				<InvoiceTable {invoices} {period} {today} stale={loading && !!invoices} />
+				<InvoiceTable {invoices} {period} {item} {today} stale={loading && !!invoices} />
 			{/if}
 		{/if}
 	</Step>
 
 	<ExportPanel
 		{period}
+		{item}
 		{today}
 		declarantCode={data.declarantCode}
 		invoiceCount={invoices?.length ?? null}

@@ -30,13 +30,15 @@
 		invoices: InvoiceListItem[] | null;
 		/** The list's period, passed on to the details links. */
 		period: Period;
+		/** The list's item code, passed on to the details links. */
+		item: string;
 		/** YYYY-MM-DD, for overdue badges. */
 		today: string;
 		/** Dims the rows while a newer list loads. */
 		stale?: boolean;
 	};
 
-	let { invoices, period, today, stale = false }: Props = $props();
+	let { invoices, period, item, today, stale = false }: Props = $props();
 
 	let query = $state('');
 	let sort = $state<Sort>(DEFAULT_SORT);
@@ -172,7 +174,7 @@
 					<tr class="relative border-t border-border first:border-t-0 hover:bg-stone-50">
 						<td class="py-3 pr-4 pl-5 whitespace-nowrap sm:pl-6">
 							<a
-								href={resolve(`/invoices/[id]${periodSearch(period)}`, { id: invoice.SIHId })}
+								href={resolve(`/invoices/[id]${periodSearch(period, item)}`, { id: invoice.SIHId })}
 								class="font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent focus-visible:after:ring-inset"
 							>
 								{invoice.InvoiceNo}
