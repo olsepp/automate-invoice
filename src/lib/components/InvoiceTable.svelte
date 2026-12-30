@@ -1,13 +1,5 @@
 <script lang="ts">
-	import {
-		ArrowDown,
-		ChevronDown,
-		ChevronsUpDown,
-		ChevronUp,
-		Search,
-		TriangleAlert,
-		X
-	} from '@lucide/svelte';
+	import { ChevronDown, ChevronsUpDown, ChevronUp, Search, TriangleAlert, X } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { listWarnings } from '#lib/emta.ts';
 	import { formatDate, formatNumber } from '#lib/format.ts';
@@ -20,8 +12,7 @@
 		type Sort,
 		type SortKey
 	} from '#lib/invoice-list.ts';
-	import { scrollToHash } from '#lib/motion.ts';
-	import { periodSearch, type Period } from '#lib/period.ts';
+	import { flowSearch, type Period } from '#lib/period.ts';
 	import StatusBadge from './StatusBadge.svelte';
 	import Skeleton from './ui/Skeleton.svelte';
 
@@ -41,9 +32,21 @@
 	let query = $state('');
 	let sort = $state<Sort>(DEFAULT_SORT);
 
-	const filtered = $derived(invoices ? filterInvoices(invoices, query) : []);
+	/** "Ainult hoiatusega": just the invoices that may be left out of the file. */
+	let onlyFlagged = $state(false);
+	const flaggedCount = $derived(
+		invoices ? invoices.filter((invoice) => listWarnings(invoice).length).length : 0
+	);
+	// The filter goes away with the last flagged invoice (e.g. after fixing them and refreshing).
+	const showFlagged = $derived(onlyFlagged && flaggedCount > 0);
+
+	const filtered = $derived.by(() => {
+		if (!invoices) return [];
+		const found = filterInvoices(invoices, query);
+		return showFlagged ? found.filter((invoice) => listWarnings(invoice).length) : found;
+	});
 	const rows = $derived(sortInvoices(filtered, sort));
-	const filtering = $derived(query.trim() !== '');
+	const filtering = $derived(query.trim() !== '' || showFlagged);
 
 	const amount = (value: number, currency: string) =>
 		formatNumber(value, { minDecimals: 2, maxDecimals: 2 }) +
@@ -115,14 +118,20 @@
 			</p>
 		{/if}
 	</div>
-	<a
-		href="#export"
-		class="inline-flex items-center gap-1.5 rounded-control text-sm font-medium text-accent hover:underline"
-		onclick={scrollToHash}
-	>
-		Jätka ekspordiga
-		<ArrowDown size={16} />
-	</a>
+	{#if flaggedCount}
+		<button
+			type="button"
+			class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors {showFlagged
+				? 'border-warning-300 bg-warning-50 text-warning-900'
+				: 'border-border text-muted hover:bg-stone-50 hover:text-ink'}"
+			aria-pressed={showFlagged}
+			onclick={() => (onlyFlagged = !showFlagged)}
+		>
+			<TriangleAlert size={14} class={showFlagged ? 'text-amber-600' : ''} />
+			Ainult hoiatusega
+			<span class="tabular-nums">({formatNumber(flaggedCount)})</span>
+		</button>
+	{/if}
 </div>
 
 <div class="overflow-x-auto border-t border-border md:overflow-x-visible">
@@ -161,7 +170,9 @@
 			{:else if rows.length === 0}
 				<tr>
 					<td colspan="6" class="px-6 py-10 text-center text-muted">
-						Otsingule „{query.trim()}“ ei vasta ühtegi arvet.
+						{query.trim()
+							? `Otsingule „${query.trim()}“ ei vasta ühtegi arvet.`
+							: 'Ühtegi arvet ei leitud.'}
 					</td>
 				</tr>
 			{:else}
@@ -172,7 +183,9 @@
 					<tr class="relative border-t border-border first:border-t-0 hover:bg-stone-50">
 						<td class="py-3 pr-4 pl-5 whitespace-nowrap sm:pl-6">
 							<a
-								href={resolve(`/invoices/[id]${periodSearch(period)}`, { id: invoice.SIHId })}
+								href={resolve(`/invoices/[id]${flowSearch(period, 'arved')}`, {
+									id: invoice.SIHId
+								})}
 								class="font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent focus-visible:after:ring-inset"
 							>
 								{invoice.InvoiceNo}

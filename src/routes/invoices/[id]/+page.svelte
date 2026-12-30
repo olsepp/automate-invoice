@@ -11,7 +11,14 @@
 	import { quarterOf } from '#lib/emta.ts';
 	import { formatDate, formatMoney, formatNumber } from '#lib/format.ts';
 	import { readHeader, readLines, readPayments } from '#lib/invoice-details.ts';
-	import { isoDate, isValidPeriod, periodLabel, periodSearch, quarterLabel } from '#lib/period.ts';
+	import {
+		flowSearch,
+		isoDate,
+		parsePeriod,
+		parseStep,
+		periodLabel,
+		quarterLabel
+	} from '#lib/period.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -24,19 +31,19 @@
 	const hasMethod = $derived(payments.some((payment) => payment.method));
 
 	// ---------------------------------------------------------------------------------------------
-	// Back link: to the list's period, which list links pass in the URL.
+	// Back link: to the main page's period and step, which links into this page pass in the URL.
+	// From the list that is step 2 ("arved"), from the file's skipped invoices step 3 ("fail").
 
 	const back = $derived.by(() => {
-		const period = {
-			from: page.url.searchParams.get('from') ?? '',
-			to: page.url.searchParams.get('to') ?? ''
+		const { period, valid } = parsePeriod(page.url, today);
+		if (!valid) return { href: resolve('/'), label: 'Arved' };
+		const parsed = parseStep(page.url);
+		const step = parsed === 'periood' ? 'arved' : parsed;
+		return {
+			href: resolve(`/${flowSearch(period, step)}`),
+			label:
+				step === 'fail' ? 'Tagasi faili juurde' : `${periodLabel(period.from, period.to)} arved`
 		};
-		return isValidPeriod(period)
-			? {
-					href: resolve(`/${periodSearch(period)}`),
-					label: `${periodLabel(period.from, period.to)} arved`
-				}
-			: { href: resolve('/'), label: 'Arved' };
 	});
 
 	/** Coming from the list, going back in history keeps its scroll position and cached data. */

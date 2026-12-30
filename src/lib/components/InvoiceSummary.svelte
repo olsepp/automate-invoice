@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { TriangleAlert } from '@lucide/svelte';
 	import { formatMoney, formatNumber } from '#lib/format.ts';
 	import type { InvoiceSummary } from '#lib/invoice-list.ts';
 	import Skeleton from './ui/Skeleton.svelte';
@@ -34,19 +33,9 @@
 		{/if}
 	</dl>
 
-	{#if summary && (summary.otherCurrency || summary.flagged)}
-		<div class="flex flex-wrap gap-x-6 gap-y-1 text-xs">
-			{#if summary.flagged}
-				<p class="flex items-center gap-1.5 text-amber-800">
-					<TriangleAlert size={14} class="shrink-0" />
-					{plural(summary.flagged, 'arve', 'arvet')} võidakse ekspordist välja jätta
-				</p>
-			{/if}
-			{#if summary.otherCurrency}
-				<p class="text-muted">
-					+ {plural(summary.otherCurrency, 'arve', 'arvet')} muus valuutas, kogusummadesse arvestamata
-				</p>
-			{/if}
-		</div>
+	{#if summary?.otherCurrency}
+		<p class="text-xs text-muted">
+			+ {plural(summary.otherCurrency, 'arve', 'arvet')} muus valuutas, kogusummadesse arvestamata
+		</p>
 	{/if}
 </div>

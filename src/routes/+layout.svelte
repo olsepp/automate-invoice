@@ -21,10 +21,12 @@
 		if (event.persisted) void invalidateAll();
 	}
 
-	/** The setup note lives in the export step; keep the period when already on the list. */
-	const setupHref = $derived(
-		`${resolve('/')}${page.url.pathname === resolve('/') ? page.url.search : ''}#export`
-	);
+	/** The setup note is shown in the invoices step; keep the period when already on the page. */
+	const setupHref = $derived.by(() => {
+		const onPage = page.url.pathname === resolve('/');
+		const keep = onPage ? [...page.url.searchParams].filter(([name]) => name !== 'step') : [];
+		return `${resolve('/')}?${new URLSearchParams([...keep, ['step', 'arved']])}`;
+	});
 </script>
 
 <svelte:window onpageshow={onPageShow} />

@@ -3,16 +3,16 @@ import {
 	addQuarters,
 	defaultPeriod,
 	exactQuarter,
+	flowSearch,
+	FLOW_STEPS,
 	isIsoDate,
-	isLongPeriod,
 	isValidPeriod,
 	lastCompletedQuarter,
 	parsePeriod,
-	periodDays,
+	parseStep,
 	periodLabel,
 	periodSearch,
-	quartersOfYear,
-	quartersTouched
+	quartersOfYear
 } from './period.ts';
 
 const TODAY = '2026-11-22';
@@ -60,11 +60,15 @@ describe('defaultPeriod', () => {
 });
 
 describe('parsePeriod', () => {
-	it('reads valid params', () => {
-		expect(parsePeriod(url('?from=2026-04-01&to=2026-05-15'), TODAY)).toEqual({
-			period: { from: '2026-04-01', to: '2026-05-15' },
+	it('reads a whole quarter', () => {
+		expect(parsePeriod(url('?from=2026-04-01&to=2026-06-30'), TODAY)).toEqual({
+			period: { from: '2026-04-01', to: '2026-06-30' },
 			valid: true
 		});
+	});
+
+	it('accepts the current quarter', () => {
+		expect(parsePeriod(url('?from=2026-10-01&to=2026-12-31'), TODAY).valid).toBe(true);
 	});
 
 	it('defaults without params', () => {
@@ -78,7 +82,13 @@ describe('parsePeriod', () => {
 		'?from=2026-04-01',
 		'?from=2026-05-01&to=2026-04-01',
 		'?from=2026-02-30&to=2026-03-31',
-		'?from=yesterday&to=today'
+		'?from=yesterday&to=today',
+		// Valid dates, but not exactly one quarter
+		'?from=2026-04-01&to=2026-05-15',
+		'?from=2026-04-02&to=2026-06-30',
+		'?from=2026-01-01&to=2026-06-30',
+		'?from=2026-01-01&to=2026-12-31',
+		'?from=2026-12-01&to=2027-01-31'
 	])('falls back to the default for %s', (search) => {
 		expect(parsePeriod(url(search), TODAY)).toEqual({
 			period: { from: '2026-07-01', to: '2026-09-30' },
@@ -89,8 +99,8 @@ describe('parsePeriod', () => {
 
 describe('periodSearch', () => {
 	it('round-trips through parsePeriod', () => {
-		const period = { from: '2026-04-01', to: '2026-05-15' };
-		expect(periodSearch(period)).toBe('?from=2026-04-01&to=2026-05-15');
+		const period = { from: '2026-04-01', to: '2026-06-30' };
+		expect(periodSearch(period)).toBe('?from=2026-04-01&to=2026-06-30');
 		expect(parsePeriod(url(periodSearch(period)), TODAY).period).toEqual(period);
 	});
 });
@@ -108,26 +118,6 @@ describe('exactQuarter and periodLabel', () => {
 		expect(exactQuarter({ from: '2026-07-03', to: '2026-08-15' })).toBeNull();
 		expect(periodLabel('2026-07-03', '2026-08-15')).toBe('03.07.2026 – 15.08.2026');
 		expect(periodLabel('2026-01-01', '2026-06-30')).toBe('01.01.2026 – 30.06.2026');
-	});
-});
-
-describe('quartersTouched', () => {
-	it('lists each quarter of a range once', () => {
-		expect(quartersTouched({ from: '2026-05-15', to: '2026-08-01' })).toEqual([
-			{ year: 2026, quarter: 2 },
-			{ year: 2026, quarter: 3 }
-		]);
-		expect(quartersTouched({ from: '2026-07-01', to: '2026-07-31' })).toEqual([
-			{ year: 2026, quarter: 3 }
-		]);
-	});
-
-	it('crosses years', () => {
-		expect(quartersTouched({ from: '2025-12-01', to: '2027-01-01' })).toHaveLength(6);
-	});
-
-	it('is empty for a reversed range', () => {
-		expect(quartersTouched({ from: '2026-08-01', to: '2026-07-01' })).toEqual([]);
 	});
 });
 
@@ -153,15 +143,30 @@ describe('quartersOfYear', () => {
 	});
 });
 
-describe('periodDays and isLongPeriod', () => {
-	it('counts both ends', () => {
-		expect(periodDays({ from: '2026-07-01', to: '2026-07-01' })).toBe(1);
-		expect(periodDays({ from: '2026-07-01', to: '2026-09-30' })).toBe(92);
+describe('parseStep', () => {
+	it.each(FLOW_STEPS)('reads step=%s', (step) => {
+		expect(parseStep(url(`?step=${step}`))).toBe(step);
 	});
 
-	it('flags ranges longer than about a year', () => {
-		expect(isLongPeriod({ from: '2026-01-01', to: '2026-12-31' })).toBe(false);
-		expect(isLongPeriod({ from: '2024-01-01', to: '2024-12-31' })).toBe(false);
-		expect(isLongPeriod({ from: '2025-01-01', to: '2026-03-31' })).toBe(true);
+	it.each(['', '?from=2026-07-01&to=2026-09-30', '?step=', '?step=Arved', '?step=export'])(
+		'falls back to periood for %j',
+		(search) => {
+			expect(parseStep(url(search))).toBe('periood');
+		}
+	);
+});
+
+describe('flowSearch', () => {
+	const period = { from: '2026-07-01', to: '2026-09-30' };
+
+	it('leaves the step out for periood', () => {
+		expect(flowSearch(period, 'periood')).toBe(periodSearch(period));
+		expect(flowSearch(period, 'fail')).toBe('?from=2026-07-01&to=2026-09-30&step=fail');
+	});
+
+	it.each(FLOW_STEPS)('round-trips step=%s through parsePeriod and parseStep', (step) => {
+		const parsed = url(flowSearch(period, step));
+		expect(parsePeriod(parsed, TODAY)).toEqual({ period, valid: true });
+		expect(parseStep(parsed)).toBe(step);
 	});
 });

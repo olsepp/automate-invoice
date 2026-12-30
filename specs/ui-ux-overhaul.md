@@ -1,5 +1,7 @@
 # Spec: UI/UX overhaul
 
+> The page flow (steps, custom ranges, export panel) was later replaced by [step-flow.md](step-flow.md).
+
 ## Goal
 
 The app works, but it looks and feels like a prototype: unstyled controls, an 11-column table, raw Merit field dumps, export controls placed above the list they depend on, and errors shown as raw API text. This spec turns it into a calm, polished tool that walks the user through one obvious path:

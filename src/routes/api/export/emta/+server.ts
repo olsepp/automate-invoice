@@ -1,7 +1,8 @@
 import { error, json } from '@sveltejs/kit';
 import { DECLARANT_CODE } from '$app/env/private';
-import { buildExport, quarterOfRange } from '#lib/emta.ts';
+import { buildExport } from '#lib/emta.ts';
 import { FOREST_MATERIAL_ITEM } from '#lib/invoice.ts';
+import { exactQuarter } from '#lib/period.ts';
 import { getInvoices, getInvoicesWithItem, MeritError } from '#lib/server/merit.ts';
 import type { RequestHandler } from './$types';
 
@@ -10,7 +11,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * GET /api/export/emta?from=YYYY-MM-DD&to=YYYY-MM-DD → the e-MTA forest transactions notice
  * (MMM section) for the metsamat invoices in that range, plus a summary and the skipped invoices.
- * The range must lie within one calendar quarter, because one file covers one quarter.
+ * The range must be exactly one calendar quarter, because one file covers one quarter.
  */
 export const GET: RequestHandler = async ({ url }) => {
 	const from = url.searchParams.get('from') ?? '';
@@ -18,8 +19,8 @@ export const GET: RequestHandler = async ({ url }) => {
 	if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) {
 		error(400, 'Päringu parameetrid "from" ja "to" peavad olema kuupäevad kujul YYYY-MM-DD.');
 	}
-	const quarter = quarterOfRange(from, to);
-	if (!quarter) error(400, 'Kuupäevavahemik peab jääma ühe kalendrikvartali sisse.');
+	const quarter = exactQuarter({ from, to });
+	if (!quarter) error(400, 'Periood peab olema täpselt üks kalendrikvartal.');
 	if (!DECLARANT_CODE) {
 		error(
 			500,

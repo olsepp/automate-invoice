@@ -1,6 +1,7 @@
 /**
- * The period the app works on: an inclusive range of YYYY-MM-DD dates, usually one calendar
- * quarter. The period lives in the URL (`/?from=2026-07-01&to=2026-09-30`).
+ * The period the app works on: one calendar quarter, as an inclusive range of YYYY-MM-DD dates,
+ * and the step of the main page's flow. Both live in the URL
+ * (`/?from=2026-07-01&to=2026-09-30&step=arved`).
  */
 import { quarterOf, quarterOfRange, quarterRange, type Quarter } from '#lib/emta.ts';
 import { formatDateRange } from '#lib/format.ts';
@@ -54,9 +55,9 @@ export function defaultPeriod(today: string): Period {
 }
 
 /**
- * The period in the URL's `from` and `to` params. Missing, invalid or reversed params give the
- * default period; `valid` is then false, and if the URL had any params the caller should
- * correct it (with `replaceState`).
+ * The period in the URL's `from` and `to` params. Params that are missing, invalid or not exactly
+ * one calendar quarter give the default period; `valid` is then false, and if the URL had any
+ * params the caller should correct it (with `replaceState`).
  */
 export function parsePeriod(
 	url: { searchParams: Pick<URLSearchParams, 'get'> },
@@ -65,7 +66,7 @@ export function parsePeriod(
 	const from = url.searchParams.get('from') ?? '';
 	const to = url.searchParams.get('to') ?? '';
 	const period = { from, to };
-	if (isValidPeriod(period)) return { period, valid: true };
+	if (isValidPeriod(period) && exactQuarter(period)) return { period, valid: true };
 	return { period: defaultPeriod(today), valid: false };
 }
 
@@ -100,19 +101,6 @@ export function periodLabel(from: string, to: string): string {
 	return quarter ? quarterLabel(quarter) : formatDateRange(from, to);
 }
 
-/** Every quarter a period touches, in order. */
-export function quartersTouched({ from, to }: Period): Quarter[] {
-	if (from > to) return [];
-	const last = quarterOf(to);
-	let quarter = quarterOf(from);
-	const quarters = [quarter];
-	while (!sameQuarter(quarter, last)) {
-		quarter = addQuarters(quarter, 1);
-		quarters.push(quarter);
-	}
-	return quarters;
-}
-
 export type QuarterState = 'past' | 'current' | 'future';
 
 export interface QuarterOption extends Quarter, Period {
@@ -131,13 +119,23 @@ export function quartersOfYear(year: number, today: string): QuarterOption[] {
 	});
 }
 
-/** Number of days in a period, both ends included. */
-export function periodDays({ from, to }: Period): number {
-	const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
-	return Math.round((time(to) - time(from)) / 86_400_000) + 1;
+/** The steps of the main page, in order. */
+export const FLOW_STEPS = ['periood', 'arved', 'fail'] as const;
+export type FlowStep = (typeof FLOW_STEPS)[number];
+
+function isFlowStep(value: string | null): value is FlowStep {
+	return (FLOW_STEPS as readonly (string | null)[]).includes(value);
 }
 
-/** Ranges longer than about a year take noticeably longer to load from Merit. */
-export function isLongPeriod(period: Period): boolean {
-	return periodDays(period) > 366;
+/** The `step` URL param; missing or unknown gives 'periood'. */
+export function parseStep(url: { searchParams: Pick<URLSearchParams, 'get'> }): FlowStep {
+	const step = url.searchParams.get('step');
+	return isFlowStep(step) ? step : 'periood';
+}
+
+/** `?from=…&to=…&step=…`; the step param is left out for 'periood'. */
+export function flowSearch({ from, to }: Period, step: FlowStep): `?${string}` {
+	const params = new URLSearchParams({ from, to });
+	if (step !== 'periood') params.set('step', step);
+	return `?${params}`;
 }
